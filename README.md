@@ -1,0 +1,67 @@
+# Modelo preditivo de disponibilidade de entregadores em dia de jogo
+
+> **Status: planejamento concluído; nenhum código foi escrito.** Este repositório contém, por enquanto, apenas a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação). Não existem ainda pipeline, scripts, testes nem resultados. Tudo o que está descrito como "será" é plano.
+
+## O que é
+
+Projeto de **estudo** (pós-graduação em Arquitetura de Software), em pequena escala, com **dados 100% sintéticos**. A ideia é inspirada em um relato público sobre plataformas de entrega: em dia de jogo, parte dos entregadores deixa de aceitar corridas para assistir à partida do seu time. O projeto **não tem afiliação com nenhuma empresa, não usa dados reais e não verifica o que qualquer empresa faça de fato**.
+
+## Objetivo
+
+Dado um entregador e uma hora, estimar a **probabilidade de aceitar corrida** e derivar um **fator de propensão** (entre 0,3 e 1) que um despacho fictício poderia usar para priorizar quem tem maior chance de aceitar. O fator só prioriza: o piso de 0,3 evita zerar a chance de qualquer entregador.
+
+O que o projeto pretende demonstrar:
+
+- pipeline reprodutível de ponta a ponta (dados sintéticos, features sem vazamento, treino, avaliação e fator);
+- comparação do modelo com três comparadores (taxa média do entregador, regra simples e o mesmo modelo sem informação de jogo);
+- documentação honesta dos limites. Como o efeito do jogo é **plantado** pelo gerador, o modelo só pode recuperar um efeito de força conhecida; o relatório final deve declarar essa circularidade (ver `docs/visao.md`, OBJ-02).
+
+## Arquitetura planejada
+
+Monólito modular em forma de biblioteca Python (`src/propensao`), com núcleo funcional sem I/O e cinco scripts numerados finos (decisão no [ADR 0009](docs/adr/0009-biblioteca-e-scripts-finos.md)). Modelo: `HistGradientBoostingClassifier` (scikit-learn), alvo `aceitou` ([ADR 0007](docs/adr/0007-gradient-boosting.md), [ADR 0002](docs/adr/0002-alvo-do-modelo.md)).
+
+```mermaid
+flowchart LR
+    CFG["config/*.toml"] --> S1
+    S1["01_gerar_dados"] --> S2["02_features (split e features)"]
+    S2 --> S3["03_treinar"]
+    S3 --> S4["04_avaliar"]
+    S4 --> S5["05_fator_propensao"]
+    LIB["Biblioteca src/propensao"] -.-> S1
+    LIB -.-> S2
+    LIB -.-> S3
+    LIB -.-> S4
+    LIB -.-> S5
+```
+
+As entradas, saídas e requisitos de cada script estão em [`docs/hld.md`](docs/hld.md) (seção 3, "Mapeamento scripts, saídas e requisitos"). O diagrama é um resumo.
+
+## Como será executado (quando existir)
+
+A execução ainda **não é possível**. O plano é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). Esses comandos serão publicados e verificados na issue F5-01; não os rode agora.
+
+## Roadmap
+
+Seis fases (F0 a F5) e 42 issues (41 no MVP, 1 fora dele), com prazo-alvo de 3 meses. Veja [`ROADMAP.md`](ROADMAP.md), o [plano de ação](docs/plano-de-acao.md), as [issues](../../issues) e os [milestones](../../milestones).
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [`docs/visao.md`](docs/visao.md) | Contexto, definições operacionais, objetivos e métricas |
+| [`docs/requisitos.md`](docs/requisitos.md) | Requisitos funcionais e não funcionais, regras de negócio |
+| [`docs/backlog-inicial.md`](docs/backlog-inicial.md) | Épicos, histórias, perguntas abertas e decididas |
+| [`docs/hld.md`](docs/hld.md) | Arquitetura de alto nível (C4, fluxo de dados, qualidade) |
+| [`docs/dados.md`](docs/dados.md) | Modelo de dados, dicionário, validações, geração sintética |
+| [`docs/adr/`](docs/adr) | Decisões de arquitetura (ADR 0001 a 0014) |
+| [`docs/seguranca-privacidade.md`](docs/seguranca-privacidade.md) | Segurança, privacidade e uso ético |
+| [`docs/plano-de-acao.md`](docs/plano-de-acao.md) | Fases, issues, riscos, DoR e DoD |
+| [`docs/das.md`](docs/das.md) | Rastreabilidade requisito, decisão, componente, issue e teste |
+
+## Privacidade e uso ético
+
+Nenhum dado pessoal real. O fator é apenas um estudo e não deve ser usado para penalizar pessoas (piso de 0,3). Detalhes em [`docs/seguranca-privacidade.md`](docs/seguranca-privacidade.md).
+
+## Licença
+
+Ainda não definida (a definir pela autora antes de aceitar contribuições externas).

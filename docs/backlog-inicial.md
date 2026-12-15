@@ -250,5 +250,5 @@ Como estudante, quero repetir o pipeline em 3 a 5 sementes e reportar a variaç�
 | Q-16 | Controle negativo: tabelas de referência idênticas, sorteio próprio só nas observações (U3) | Usuário | Baixo | Como descrito | **Decidida** |
 | Q-17 | Contagem de jogos no teste: erro se < 30, alerta de 30 a 49, esperado ~50-70 (U4) | Usuário | Baixo | Como descrito | **Decidida** |
 | Q-18 | Regra exata de compensação e pré-jogo para quem estava no turno durante o jogo (U6) | Engenheiro de dados e arquiteto | Médio | Elegível se estava no turno em pelo menos uma hora que intersecta o jogo; hora adjacente não conta (exemplo: jantar às 18h, jogo 16:00-17:55) | **Decidida (ADR 0014, item 4)** |
-| Q-19 | Semente principal do OBJ-02 multi-semente | Arquiteto | Baixo | Definida em ADR antes de rodar; fora de 1 a 4. Proposta do tech lead: principal 2026; adicionais 2027 a 2030 | **Proposta; confirmar e congelar na issue [F0-05]** |
+| Q-19 | Semente principal do OBJ-02 multi-semente | Arquiteto | Baixo | Definida em ADR antes de rodar; fora de 1 a 4. Decidido pelo usuário: principal 2026; adicionais 2027 a 2030 | **Decidida** (usuário); registrar no ADR 0014 e congelar na issue [F0-05] |
 | Q-11 | Fórmula do fator min(1, p_com/p_sem) e bootstrap por dia: confirmar em ADR | Arquiteto | Médio | Como descrito em RF-22 e RF-15 | **Decidida (ADR 0005 e ADR 0006)** |

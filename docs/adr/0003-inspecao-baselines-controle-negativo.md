@@ -1,6 +1,6 @@
 # ADR 0003: Onde ficam inspeção, baselines, split e controle negativo
 
-Status: Proposto | Resolve: Q-08 | Requisitos: RF-26, RF-08, RF-09, RF-10, RF-11, RF-19, RF-30
+Status: Aceito (aprovado pelo usuário no planejamento) | Resolve: Q-08 | Requisitos: RF-26, RF-08, RF-09, RF-10, RF-11, RF-19, RF-30
 
 ## Contexto
 RF-26 exige cinco scripts numerados 01 a 05. Há responsabilidades extras: inspeção, split, C1, C2, C3, controle negativo.
@@ -24,7 +24,7 @@ Ponto crítico do controle negativo (RF-19): a razão `r` depende só das featur
 | Treinar **`modelo_cn` e `c3_cn`** | 03, no treino do controle negativo, com os **mesmos hiperparâmetros** já escolhidos para o modelo real (sem nova seleção) | Habilita RF-19 |
 | C1 | função em `baselines.py` (sem treino), avaliada em 04 | Sem parâmetro aprendido |
 | Avaliação de todos, direção, segmentos | 04 | Todas as medições no mesmo lugar |
-| RF-19 | 04: `modelo_cn` (e `c3_cn`) avaliados no **teste do controle negativo**: `|r médio - 1| < ε_mono`, mais métricas para mostrar que, sem efeito, o modelo não supera o C3 por mais que o ruído | Verifica que o método não inventa efeito |
+| RF-19 | 04: `modelo_cn` (e `c3_cn`) avaliados no **teste do controle negativo**: `|r médio - 1| < ε_mono`, e ganho de AUC não detectável: reprova só se o limite inferior do IC 95% do ganho de `modelo_cn` sobre `c3_cn` for > 0 (ADR 0014, item 6) | Verifica que o método não inventa efeito |
 Os scripts são finos; a lógica está em `pipeline/etapa_NN.py`. Não há flags adicionais; a única opção de comportamento é `--estrito` em 04.
 
 ## Consequências

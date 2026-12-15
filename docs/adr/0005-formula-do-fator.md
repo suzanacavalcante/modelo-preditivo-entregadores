@@ -1,6 +1,6 @@
 # ADR 0005: Fórmula do fator de propensão
 
-Status: Proposto | Resolve: Q-11 (parte 1) | Requisitos: RF-20, RF-21, RF-22, RN-10, RN-12, RN-13, RN-14, OBJ-05
+Status: Aceito (aprovado pelo usuário no planejamento) | Resolve: Q-11 (parte 1) | Requisitos: RF-20, RF-21, RF-22, RN-10, RN-12, RN-13, RN-14, OBJ-05
 
 ## Contexto
 O fator em [piso, 1] modula o envio de corridas. RF-22 propõe `min(1, p_com / p_sem)` com piso. O arquiteto deve confirmar.

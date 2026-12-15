@@ -1,6 +1,6 @@
 # Backlog Inicial
 
-Versão 0.4 (rodada 3 de ajustes). Estimativa: P (até meio dia), M (1 a 2 dias), G (3 ou mais; preferir quebrar). Termos e ε em `visao.md` seção 4. Requisitos em `requisitos.md`.
+Versão 0.5 (alinhamento do tech lead). Estimativa: P (até meio dia), M (1 a 2 dias), G (3 ou mais; preferir quebrar). Termos e ε em `visao.md` seção 4. Requisitos em `requisitos.md`.
 
 ## Capacidade e prazo
 
@@ -21,8 +21,8 @@ Ordem de corte sugerida, se o prazo apertar (cortar nesta ordem):
 |---|---|---|
 | F0 | Alicerce: estrutura, configuração, logs, comando único de qualidade e CI | US-01 |
 | F1 | Dados sintéticos completos (300 entregadores, calendário, contexto, observações com efeito, controle negativo) com dicionário e gráficos de inspeção | US-02, US-03, US-04, US-05, US-29, US-06, US-07, US-08 |
-| F2 | Split por data e comparadores C1 e C2 avaliados no teste | US-28, US-09, US-10, US-11 |
-| F3 | Modelo e C3 treinados, comparados, calibrados, direção do efeito checada, controle negativo avaliado | US-12, US-30, US-13, US-31, US-14, US-15, US-16, US-32, US-17, US-33 |
+| F2 | Split por data, features sem vazamento e comparadores C1 e C2 avaliados no teste (C1 e C2 dependem das colunas `taxa_aceite_hist` e `hora_com_jogo`, por isso US-12 e US-30 entram aqui) | US-28, US-12, US-30, US-10, US-09, US-11 |
+| F3 | Modelo e C3 treinados, comparados, calibrados, direção do efeito checada, controle negativo avaliado, teto oráculo, variação entre sementes | US-13, US-31, US-14, US-15, US-16, US-32, US-17, US-33 (e o teto oráculo, parte de US-23) |
 | F4 | Função de fator de propensão utilizável | US-18, US-19, US-20, US-21 |
 | F5 | Fechamento: execução limpa, relatório, ética, consolidação de ADRs | US-22, US-23, US-24, US-25 |
 | Depois | API de consulta | US-26 (EP-08) |
@@ -60,7 +60,7 @@ Como estudante, quero a variável online gerada com o efeito do jogo, para ter p
 - Queda pequena nos 30 min antes e leve alta após o fim, conforme parâmetros.
 - Um teste unitário por regra.
 - Gerador sequencial por hora: online(t) depende do estado em t-1; `em_corrida` não vira feature.
-- Pré-jogo (RN-02) e compensação (RN-03) valem só para quem estava no turno durante o jogo (ou hora adjacente); regra exata no ADR 0014.
+- Pré-jogo (RN-02) e compensação (RN-03) valem só para quem estava no turno durante o jogo em pelo menos uma hora que intersecta o jogo (hora adjacente não conta); regra no ADR 0014, item 4.
 - **DoR específico:** Q-04 resolvida (decidida: estado `corrida_continua`, ver US-29; encerramento = fim do turno).
 - Dependências: US-02, US-03, US-04.
 
@@ -83,7 +83,7 @@ Como estudante, quero salvar os dados em CSV com dicionário e obter o mesmo res
 Como estudante, quero gerar dados com efeito de jogo = 0, para usá-los como controle.
 - Em horas de jogo vs. horas equivalentes sem jogo, \|diferença da disponibilidade média\| < ε_ruido.
 - Gera conjunto completo (treino/validação/teste) com a mesma estrutura, para que o modelo do RF-19 possa ser treinado e avaliado nele (US-32).
-- Dependência: US-05, US-29.
+- Dependências: US-05, US-29, US-06 (escrita determinística e manifesto).
 
 ## EP-02 Inspeção dos dados
 
@@ -112,7 +112,7 @@ Como estudante, quero AUC, log loss e calibração de C1 e C2 no teste, para fix
 - Métricas geral e em horas de jogo, com IC 95% (bootstrap por dia, 1000 reamostras, 10 bins por quantil).
 - Dependências: US-09, US-10.
 
-## EP-04 Features e treino (Fase 3)
+## EP-04 Features e treino (US-12 e US-30 na Fase 2; US-13 e US-31 na Fase 3)
 
 **US-12 Features de contexto e perfil sem vazamento** (M, Must; RF-12 parcial, RNF-05)
 - Hora, dia da semana, turno, demanda, chuva, fanatismo, taxa histórica expansiva; lista documentada.
@@ -121,8 +121,8 @@ Como estudante, quero AUC, log loss e calibração de C1 e C2 no teste, para fix
 
 **US-30 Features de jogo** (M, Must; RF-12 parcial)
 - Jogo em andamento, minutos até início e desde o fim, janela de 30 min, importância, fração de sobreposição; mesmo teste de perturbação.
-- Válidas só dentro do horizonte H (padrão 3 h, configurável; Q-12); fora de H são NaN, no treino e na previsão contrafactual.
-- Dependência: US-12.
+- Válidas só dentro do horizonte H (padrão 3 h, configurável; Q-12); fora de H ficam no estado neutro "sem jogo" (`CODIFICACAO_SEM_JOGO`: indicadores e importância = 0; minutos até o início e desde o fim = NaN), no treino e na previsão contrafactual; produz também a coluna `hora_com_jogo` usada por C2 e pelas métricas.
+- Dependências: US-12, US-03 (janelas de jogo).
 
 **US-13 Treino do gradient boosting** (M, Must; RF-13)
 - Artefato carregável e metadados (semente, versão dos dados, data); random_state fixo e thread único.
@@ -144,17 +144,17 @@ Como estudante, quero AUC, log loss e calibração de C1 e C2 no teste, para fix
 - Dependência: US-13.
 
 **US-16 Checagem de direção do efeito** (P, Must; RF-17)
-- Checagens (c) em faixas largas de um eixo por vez, marginalizando o outro; n mínimo por faixa (e em (a)); abaixo dele, "inconclusivo".
+- Checagens (c) em faixas largas de um eixo por vez, marginalizando o outro; n mínimo por faixa (`n_min_faixa` = 200 linhas e `n_min_dias` = 3) e em (a) (`n_min_grupo_a` = 25 linhas e `n_min_dias` = 3); abaixo dele, "inconclusivo" (ADR 0014, item 7).
 - Com r = previsão com jogo / previsão contrafactual sem jogo: (a) r médio de fanático em jogo de alta importância < 1 - ε_mono; (b) menor que r médio de baixo fanatismo em jogo comum (importância <= 0,4); (c) r não cresce com fanatismo nem importância, tolerância ε_mono = 0,01.
 - Dependência: US-13.
 
 **US-32 Controle negativo: treinar e avaliar** (P, Should; RF-19)
 - Treinar `modelo_cn` e `c3_cn` com os dados de controle negativo (mesmos hiperparâmetros; tabelas de referência idênticas, sorteio próprio só nas observações) e avaliar no teste do controle negativo.
 - População: todas as horas com hora_com_jogo = 1 do teste do controle negativo.
-- Critérios: \|r médio - 1\| < ε_mono; e, unilateral, limite superior do IC 95% do ganho de AUC de `modelo_cn` sobre `c3_cn` < 0,02 (ε não muda).
-- Dependências: US-07, US-13, US-31. Dentro da F3.
+- Critérios: \|r médio - 1\| < ε_mono; e, unilateral, **reprova somente se o limite inferior do IC 95% do ganho de AUC de `modelo_cn` sobre `c3_cn` for > 0** (limite superior reportado, não é critério; ε não muda; ADR 0014, item 6).
+- Dependências: US-07, US-13, US-31, US-14 (bootstrap pareado). Dentro da F3.
 
-**US-33 Repetição multi-semente** (P, Should; RF-31)
+**US-33 Repetição multi-semente** (M, Should; RF-31; reestimada de P para M: exige `raiz_dados` por semente e um driver em `tools/`)
 Como estudante, quero repetir o pipeline em 3 a 5 sementes e reportar a variação das métricas, além do bootstrap por dia, para saber se os resultados dependem da semente.
 - Tabela com média, desvio e mínimo/máximo de AUC, log loss e ECE por semente, no relatório; `gravar_verdade_latente=false`.
 - Semente principal definida em ADR antes de rodar, fora de 1 a 4 (usadas na calibração do protótipo). OBJ-02 passa se a semente principal cumpre; reportar "k de n sementes". Reprovar em algumas é resultado, não erro; OBJ-02 mede a recuperação de um efeito plantado de força conhecida (ganho_queda 1,5).
@@ -169,7 +169,7 @@ Como estudante, quero repetir o pipeline em 3 a 5 sementes e reportar a variaç�
 
 **US-18 Função de fator** (M, Must; RF-20, RF-22, RN-10)
 - Fator = min(1, p_com_jogo / p_sem_jogo) limitado a [piso, 1]; sem jogo = 1,0; caso numérico conferido; decisão em ADR (arquiteto confirma).
-- Dependência: US-13, US-16.
+- Dependências: US-13, US-16, US-30 (`neutralizar_jogo`).
 
 **US-19 Regras de neutralidade e corrida em andamento** (P, Must; RF-21, RN-12 a RN-14)
 - Cenários: sem time, fora do turno, sem jogo (hora "sem jogo": sobreposição = 0 e fora da janela pré-jogo; bordas testadas), em corrida (fator igual ao normal, indicador `em_corrida` na saída, que não é feature).
@@ -215,7 +215,7 @@ Como estudante, quero repetir o pipeline em 3 a 5 sementes e reportar a variaç�
 2. Dependências resolvidas ou planejadas.
 3. Estimativa P ou M (G deve ser quebrada).
 4. Dados e parâmetros de configuração definidos.
-5. Sem dúvida aberta bloqueante. Em particular, **Q-04 é pré-requisito de US-05, US-29 e US-19**.
+5. Sem dúvida aberta bloqueante. Em particular, **Q-04 é pré-requisito de US-05, US-29 e US-19** (cumprido: decidida, U1).
 
 ## Definition of Done (DoD)
 
@@ -233,22 +233,22 @@ Como estudante, quero repetir o pipeline em 3 a 5 sementes e reportar a variaç�
 
 | ID | Pergunta / premissa | Dono | Impacto | Padrão assumido | Estado |
 |---|---|---|---|---|---|
-| Q-01 | Alvo principal: aceitou corrida ou online (ou dois estágios)? | Arquiteto / dados | Médio | Aceitou corrida; online como secundário | Aberta |
+| Q-01 | Alvo principal: aceitou corrida ou online (ou dois estágios)? | Arquiteto / dados | Médio | Aceitou corrida; online como secundário | **Decidida (ADR 0002)** |
 | Q-02 | Formato de armazenamento | Arquiteto | Baixo | CSV (necessário para o hash de RNF-01) | Assumida |
 | Q-03 | Piso do fator | Usuário | Médio (ético) | 0,3 (folga sobre queda máxima de ~50%) | **Decidida: 0,3** |
 | Q-04 | Como inferir "em corrida" e "encerrou expediente" nos dados sintéticos | Engenheiro de dados (decisão final) | Alto (pré-requisito de US-05, US-29, US-19) | Padrão do arquiteto, aceito pelo tech lead: encerramento = fim do turno; em corrida = aceite na hora anterior; gerador sequencial por hora; `em_corrida` fora das features. Consequência: online(t) depende do passado | **Decidida (U1):** estado `corrida_continua` latente, p = 0,35 dado aceitou(t-1), parâmetro de desenho; `em_corrida` observável = aceitou(t-1) (RN-14) |
 | Q-05 | Limiares (AUC +0,02, ECE 0,05, ε) | PO | Baixo | Valores iniciais; alteração só via ADR | Assumida |
 | Q-06 | Granularidade temporal | Arquiteto | Médio | Hora, com fração de sobreposição | **Decidida** |
 | Q-07 | Calendário fictício ou inspirado em datas reais | Usuário | Baixo | Fictício | **Decidida: fictício** |
-| Q-08 | Em quais scripts ficam inspeção, baselines e controle negativo (além de 01 a 05)? | Arquiteto | Médio | Inspeção e controle negativo em 01 e 04; baselines em 03 e 04 | Aberta (arquiteto trata em paralelo) |
+| Q-08 | Em quais scripts ficam inspeção, baselines e controle negativo (além de 01 a 05)? | Arquiteto | Médio | Inspeção e controle negativo em 01 e 04; baselines em 03 e 04 | **Decidida (ADR 0003)** |
 | Q-09 | Capacidade e prazo (estimativa 25-39 dias úteis, 2-4 meses em paralelo com estudos) | Usuário | Médio | 3 meses; usar ordem de corte | **Decidida: 3 meses** |
 | Q-10 | Versão do Python | Arquiteto | Baixo | Python >= 3.12 | **Decidida: >= 3.12** |
-| Q-12 | Valor do horizonte H em que as features de jogo valem (fora de H são NaN, no treino e na previsão contrafactual) | Engenheiro de dados | Médio | 3 h, configurável | **Decidida: 3 h** |
+| Q-12 | Valor do horizonte H em que as features de jogo valem (fora de H as features de jogo ficam no estado neutro, no treino e na previsão contrafactual) | Engenheiro de dados | Médio | 3 h, configurável | **Decidida: 3 h** |
 | Q-13 | Período e volume | Usuário | Médio | 150-180 dias, 250-350 jogos, ~1,1 a 1,3 milhão de linhas | **Decidida** |
 | Q-14 | CI | Usuário | Baixo | GitHub Actions, um job em Ubuntu, mesmo comando local; sem matriz de SO, sem pip-audit na CI (manual por fase), sem hypothesis, sem lock com hashes | **Decidida** |
 | Q-15 | Meta OBJ-02 (+0,02), limiares e ganho_queda 1,5 mantidos; relatar variação entre sementes e teto oráculo; pode reprovar em algumas sementes (resultado, não erro) (U2) | Usuário | Médio | Como descrito | **Decidida** |
 | Q-16 | Controle negativo: tabelas de referência idênticas, sorteio próprio só nas observações (U3) | Usuário | Baixo | Como descrito | **Decidida** |
 | Q-17 | Contagem de jogos no teste: erro se < 30, alerta de 30 a 49, esperado ~50-70 (U4) | Usuário | Baixo | Como descrito | **Decidida** |
-| Q-18 | Regra exata de compensação e pré-jogo para quem estava no turno durante o jogo (ou hora adjacente) (U6) | Engenheiro de dados e arquiteto | Médio | Só quem estava no turno durante o jogo, ou hora adjacente | Aberta (ADR 0014) |
-| Q-19 | Semente principal do OBJ-02 multi-semente | Arquiteto | Baixo | Definida em ADR antes de rodar; fora de 1 a 4 | Aberta (ADR) |
-| Q-11 | Fórmula do fator min(1, p_com/p_sem) e bootstrap por dia: confirmar em ADR | Arquiteto | Médio | Como descrito em RF-22 e RF-15 | Aberta |
+| Q-18 | Regra exata de compensação e pré-jogo para quem estava no turno durante o jogo (U6) | Engenheiro de dados e arquiteto | Médio | Elegível se estava no turno em pelo menos uma hora que intersecta o jogo; hora adjacente não conta (exemplo: jantar às 18h, jogo 16:00-17:55) | **Decidida (ADR 0014, item 4)** |
+| Q-19 | Semente principal do OBJ-02 multi-semente | Arquiteto | Baixo | Definida em ADR antes de rodar; fora de 1 a 4. Proposta do tech lead: principal 2026; adicionais 2027 a 2030 | **Proposta; confirmar e congelar na issue [F0-05]** |
+| Q-11 | Fórmula do fator min(1, p_com/p_sem) e bootstrap por dia: confirmar em ADR | Arquiteto | Médio | Como descrito em RF-22 e RF-15 | **Decidida (ADR 0005 e ADR 0006)** |

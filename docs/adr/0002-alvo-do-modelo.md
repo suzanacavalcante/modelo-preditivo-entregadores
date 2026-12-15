@@ -1,6 +1,6 @@
 # ADR 0002: Alvo do modelo
 
-Status: Proposto | Resolve: Q-01 | Requisitos: RF-13, RF-15, RF-20, RF-22, RNF-05, OBJ-02
+Status: Aceito (aprovado pelo usuário no planejamento) | Resolve: Q-01 | Requisitos: RF-13, RF-15, RF-20, RF-22, RNF-05, OBJ-02
 
 ## Contexto
 A visão define propensão como a probabilidade de aceitar corrida numa hora. Há duas variáveis observadas: `online` e `aceitou`. O fator compara p_com_jogo e p_sem_jogo (RF-22).

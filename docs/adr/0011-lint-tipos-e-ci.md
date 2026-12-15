@@ -1,6 +1,6 @@
 # ADR 0011: Lint, tipos, fitness functions e CI
 
-Status: Proposto | Requisitos: RNF-03, RNF-04, RNF-09, RNF-11, RNF-10, US-01, DoD itens 2 a 4
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RNF-03, RNF-04, RNF-09, RNF-11, RNF-10, US-01, DoD itens 2 a 4
 
 ## Contexto
 RNF-03: um único comando local executa lint, formatação, mypy nas funções públicas e testes, com cobertura >= 80%. RNF-09: docstring em função pública. O desenvolvedor usa Windows; a CI será no Ubuntu.

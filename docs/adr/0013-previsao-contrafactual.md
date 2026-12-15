@@ -1,6 +1,6 @@
 # ADR 0013: Previsão contrafactual (neutralização das features de jogo) e horizonte H
 
-Status: Proposto | Requisitos: RF-12, RF-17, RF-19, RF-22, RN-02, RN-12, RNF-05, OBJ-03
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RF-12, RF-17, RF-19, RF-22, RN-02, RN-12, RNF-05, OBJ-03
 
 ## Contexto
 `r = p_com / p_sem` (RF-17) e o fator (RF-22) exigem "a mesma linha sem jogo". O modelo só entende essa linha se a **codificação neutra** for idêntica à usada no treino para linhas sem jogo. Além disso, "sem jogo" precisa ter definição única: há efeito antes (janela pré-jogo, RN-02), durante e depois (compensação, RN-03).

@@ -1,6 +1,6 @@
 # ADR 0012: Estrutura de configuração, sementes e logs
 
-Status: Proposto | Requisitos: RF-06, RF-02, RNF-01, RNF-11, RNF-14, US-01, Q-05 (ε e limiares)
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RF-06, RF-02, RNF-01, RNF-11, RNF-14, US-01, Q-05 (ε e limiares)
 
 ## Contexto
 Todos os parâmetros (volumes, pesos, queda máxima, ε, piso, bins, limiares) devem estar em arquivo; cada script registra semente, tamanhos, tempo e saídas.

@@ -1,6 +1,6 @@
 # ADR 0001: Formato de arquivos
 
-Status: Proposto | Resolve: Q-02 | Requisitos: RF-06, RF-07, RNF-01, RNF-08, RNF-10, OBJ-01
+Status: Aceito (aprovado pelo usuário no planejamento) | Resolve: Q-02 | Requisitos: RF-06, RF-07, RNF-01, RNF-08, RNF-10, OBJ-01
 
 ## Contexto
 RNF-01 exige hash idêntico dos CSV com mesma semente e ambiente; RF-07 exige CSV com dicionário. É preciso também decidir o formato de intermediários (features), metadados e artefato do modelo.

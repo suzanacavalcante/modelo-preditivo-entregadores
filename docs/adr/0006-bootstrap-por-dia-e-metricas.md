@@ -1,6 +1,6 @@
 # ADR 0006: Bootstrap por dia e definição das métricas
 
-Status: Proposto | Resolve: Q-11 (parte 2) | Requisitos: RF-15, RF-16, RNF-06, RNF-07, OBJ-02, OBJ-04
+Status: Aceito (aprovado pelo usuário no planejamento) | Resolve: Q-11 (parte 2) | Requisitos: RF-15, RF-16, RNF-06, RNF-07, OBJ-02, OBJ-04
 
 ## Contexto
 Linhas do mesmo dia são correlacionadas (um jogo afeta muitos entregadores, chuva e demanda são compartilhadas). Reamostrar linhas daria ICs estreitos demais. RF-15 pede bootstrap por dia, 1000 reamostras.

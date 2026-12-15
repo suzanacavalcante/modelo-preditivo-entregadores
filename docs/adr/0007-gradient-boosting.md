@@ -1,6 +1,6 @@
 # ADR 0007: Biblioteca de gradient boosting
 
-Status: Proposto | Requisitos: RF-13, RF-29, RNF-01, RNF-10, RNF-12, restrição de stack
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RF-13, RF-29, RNF-01, RNF-10, RNF-12, restrição de stack
 
 ## Contexto
 Restrição aprovada: scikit-learn com gradient boosting. Volume provável: 10^5 a 10^6 linhas (estimativa), ~15 a 20 features, CPU comum.

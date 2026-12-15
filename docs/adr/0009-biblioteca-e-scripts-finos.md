@@ -1,6 +1,6 @@
 # ADR 0009: Biblioteca testável com scripts finos (monólito modular)
 
-Status: Proposto | Requisitos: RF-26, RNF-03, RNF-04, RNF-11, RF-25 (futuro), US-01, US-22
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RF-26, RNF-03, RNF-04, RNF-11, RF-25 (futuro), US-01, US-22
 
 ## Contexto
 RF-26 pede cinco scripts numerados. RNF-03/04 pedem cobertura >= 80%, testes unitários e integração. Nomes de script iniciados por dígito não são importáveis.

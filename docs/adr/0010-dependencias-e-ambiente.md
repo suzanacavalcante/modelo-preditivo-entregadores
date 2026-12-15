@@ -1,6 +1,6 @@
 # ADR 0010: Gerenciamento de dependências e ambiente
 
-Status: Proposto | Requisitos: RNF-01, RNF-10, RNF-12, RNF-08, OBJ-06, riscos de supply chain
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RNF-01, RNF-10, RNF-12, RNF-08, OBJ-06, riscos de supply chain
 
 ## Contexto
 Versões devem ser fixadas (RNF-01, RNF-10), tudo gratuito (RNF-12), repositório público, projeto individual. O desenvolvimento é em Windows; a CI roda em Ubuntu.

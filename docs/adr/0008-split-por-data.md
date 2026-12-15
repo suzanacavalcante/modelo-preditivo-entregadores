@@ -1,6 +1,6 @@
 # ADR 0008: Split por data
 
-Status: Proposto | Requisitos: RF-30, RNF-05c, RK-02, US-28
+Status: Aceito (aprovado pelo usuário no planejamento) | Requisitos: RF-30, RNF-05c, RK-02, US-28
 
 ## Contexto
 Observações têm ordem temporal e correlação por dia. Split aleatório vazaria informação do futuro e do mesmo dia.

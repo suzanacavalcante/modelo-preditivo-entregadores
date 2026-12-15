@@ -21,3 +21,7 @@ RF-26 pede cinco scripts numerados. RNF-03/04 pedem cobertura >= 80%, testes uni
 ## Consequências
 Positivas: tudo testável sem subprocessos; base reutilizável para API futura (EP-08); contratos entre contextos verificáveis.
 Negativas: mais arquivos e uma camada `pipeline` que parece "cerimônia" para um estudo; instalação editável (`pip install -e .`) necessária; fronteiras dependem da manutenção das regras do import-linter.
+
+## Nota de implementação (F0-01, PR #43)
+- A assinatura de `executar` é **provisória**: no esqueleto é `executar(caminho_config: Path, semente: int | None = None) -> int` e levanta `NotImplementedError`; o script traduz isso em mensagem e código de saída 2. Quando a F0-02 criar o validador de configuração, a assinatura passa a receber a configuração validada, como acima, sem novo ADR.
+- `--semente` é validada em `propensao.pipeline.argumentos.semente_valida`: só dígitos ASCII, de 0 a 2**32 - 1 (limite de 32 bits aceito por `random_state` do scikit-learn e `numpy.random.RandomState`; a semente-mãe do ADR 0012 alimenta `SeedSequence`, que aceita qualquer inteiro não negativo, então o teto é uma escolha conservadora); sinal, espaços, `_` e dígitos Unicode são rejeitados.

@@ -1,6 +1,6 @@
 # Modelo preditivo de disponibilidade de entregadores em dia de jogo
 
-> **Status: planejamento concluído; nenhum código foi escrito.** Este repositório contém, por enquanto, apenas a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação). Não existem ainda pipeline, scripts, testes nem resultados. Tudo o que está descrito como "será" é plano.
+> **Status: planejamento concluído; esqueleto do projeto em revisão (issue F0-01, PR #43).** O repositório tem a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação) e, no PR #43, o esqueleto instalável: pacote `propensao`, cinco scripts finos e a suíte de testes inicial. As etapas do pipeline ainda **não têm lógica** (terminam com código 2) e não existem resultados. Tudo o que está descrito como "será" é plano.
 
 ## O que é
 

@@ -2,7 +2,7 @@
 
 Versão 1.0 | Autor: tech lead | Base: `visao.md`, `requisitos.md`, `backlog-inicial.md` (v0.5), `hld.md` (v0.2), `dados.md` (v0.3), ADR 0001 a 0014 (todos aprovados pelo usuário), `seguranca-privacidade.md`. Rastreabilidade completa em `das.md`.
 
-Este documento consolida os documentos de planejamento em **seis fases (F0 a F5)** e **42 issues** (41 no MVP e 1 fora do MVP), em fatias verticais pequenas e testáveis. Nenhuma história nova foi criada: cada issue aponta para histórias (US), requisitos, ADRs e tarefas de dados (D-xx) já aprovados. As issues ainda **não foram publicadas** (a publicação depende do aval do usuário; seção 9).
+Este documento consolida os documentos de planejamento em **seis fases (F0 a F5)** e **42 issues** (41 no MVP e 1 fora do MVP), em fatias verticais pequenas e testáveis. Nenhuma história nova foi criada: cada issue aponta para histórias (US), requisitos, ADRs e tarefas de dados (D-xx) já aprovados. As 42 issues já foram **publicadas** no GitHub (#1 a #42, na ordem do plano; F0-01 é a #1) e o `README.md` e o `ROADMAP.md` estão na branch principal (seção 9). A F0-01 está em revisão no PR #43.
 
 ## 1. Divergências entre documentos e como foram resolvidas
 
@@ -515,7 +515,7 @@ Legenda de campos: **Tipo**, **Fase** (milestone), **Prio** (MoSCoW), **Est.**, 
 
 **Tarefas de dados -> issues:** D-01 F1-01 | D-02 F0-02 | D-03 F1-02 | D-04 F1-03 | D-05 F1-04 | D-06 F1-05 | D-07 F1-06, F1-07 | D-08 F1-08 | D-09 F1-09 | D-10 F1-10 | D-11 F1-11 | D-12 F1-12 | D-13 F2-01 | D-14a F2-02 | D-14b F2-03 | D-15 F2-04, F2-05 | D-16 F5-01 (e F3-09) | D-17 F0-05, F3-07.
 
-**O que será publicado depois do aval do usuário (repositório permanece PÚBLICO):** `README.md` v1 (o que é, objetivo, status, diagrama de arquitetura, como será executado, links para `docs/`), `ROADMAP.md`, labels, 7 milestones, GitHub Project v2 (campos Status, Fase, Prioridade, Estimativa) preenchido com as 42 issues, e as 42 issues em português (UTF-8, `--body-file`). Nada disso foi feito: este plano não executou `gh`, não fez push e não criou issues.
+**O que foi publicado após o aval do usuário (repositório PÚBLICO):** `README.md` v1 (o que é, objetivo, status, diagrama de arquitetura, como será executado, links para `docs/`), `ROADMAP.md`, labels, 7 milestones, GitHub Project v2 (campos Status, Fase, Prioridade, Estimativa) preenchido com as 42 issues, e as 42 issues em português (UTF-8, `--body-file`). A publicação foi feita depois da versão 1.0 deste plano, fora dele: o plano em si não executou `gh`, não fez push e não criou issues.
 
 ## 10. Em aberto (dependem do usuário)
 

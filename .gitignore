@@ -21,3 +21,5 @@ htmlcov/
 
 # Rascunhos
 .tmp/
+reports/
+logs/

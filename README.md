@@ -40,6 +40,19 @@ As entradas, saídas e requisitos de cada script estão em [`docs/hld.md`](docs/
 
 A execução ainda **não é possível**. O plano é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). Esses comandos serão publicados e verificados na issue F5-01; não os rode agora.
 
+### Instalação do esqueleto (F0-01)
+
+Já é possível instalar o pacote e ver a ajuda dos scripts (as etapas ainda não têm lógica e terminam com código 2 e mensagem "não implementada"):
+
+```
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pip install -e .[dev]
+python scripts/01_gerar_dados.py --help
+pytest
+```
+
 ## Roadmap
 
 Seis fases (F0 a F5) e 42 issues (41 no MVP, 1 fora dele), com prazo-alvo de 3 meses. Veja [`ROADMAP.md`](ROADMAP.md), o [plano de ação](docs/plano-de-acao.md), as [issues](../../issues) e os [milestones](../../milestones).

@@ -1,0 +1,24 @@
+# ADR 0011: Lint, tipos, fitness functions e CI
+
+Status: Proposto | Requisitos: RNF-03, RNF-04, RNF-09, RNF-11, RNF-10, US-01, DoD itens 2 a 4
+
+## Contexto
+RNF-03: um único comando local executa lint, formatação, mypy nas funções públicas e testes, com cobertura >= 80%. RNF-09: docstring em função pública. O desenvolvedor usa Windows; a CI será no Ubuntu.
+
+## Alternativas
+- Lint/format: **ruff** vs. flake8 + black + isort vs. pylint. Escolhida: ruff.
+- Tipos: **mypy** (exigido por RNF-03).
+- Comando único: **`tools/ci_local.py`** (Python) vs. Makefile (inviável no Windows), nox/tox (dependência a mais).
+- CI remota: **GitHub Actions, um único job em Ubuntu** vs. matriz Ubuntu + Windows (custo e complexidade sem requisito além de RNF-10, coberto por `pathlib` e pela execução local) vs. nenhuma.
+
+## Decisão
+- `ruff`: seleção `E,F,I,B,UP,N,D,SIM` (`D` para docstrings públicas, convenção Google em português); `ruff format`.
+- `mypy`: `disallow_untyped_defs`, `warn_return_any` em `src/propensao`; testes e scripts com regras leves; `pandas-stubs`.
+- `import-linter`: **um contrato curto**: camadas (scripts -> pipeline -> domínio -> núcleo; domínio não importa `infra`) e `modelagem`/`fator` não importam o pacote `observacoes`. É rede de proteção. O anti-vazamento real é **por dado**: whitelist de features em `nucleo/esquema.py` (exclui colunas latentes, `online` do mesmo instante e `taxa_aceite_base`), a modelagem receber da config só `modelo`, `avaliacao`, `fator` e `features` (nunca `[efeito]`) e os testes de perturbação (RNF-05).
+- `tools/ci_local.py`: ruff check, ruff format --check, mypy, import-linter, tamanho de módulos (<= ~300 linhas), checagem de privacidade (RNF-08), pytest com `--cov-fail-under=80`; opções `--rapido` e `--aceitacao`. Só biblioteca padrão.
+- GitHub Actions: um workflow, **um job em ubuntu-latest, Python 3.12**, executando `python tools/ci_local.py`; ações oficiais por tag; `permissions: contents: read`. Fora por ora: matriz de SO, job de auditoria, Dependabot e workflow manual de aceitação (a aceitação roda localmente, `--aceitacao`).
+- Cobertura mede `src/propensao`; `infra/graficos.py` fica fora do gate, com *smoke test*.
+
+## Consequências
+Positivas: um comando local = CI; regras arquiteturais executáveis; poucas ferramentas.
+Negativas: um só SO na CI: problemas de Windows aparecem só localmente; ações por tag (não por SHA) aceitam o risco de tag móvel (ações oficiais, mitigado por `contents: read`); `mypy` com pandas deixa `Any` residual; import-linter é uma dependência de dev; manter `ci_local.py` é código extra; ruff `D` pode irritar em funções triviais; a CI exige repositório no GitHub (criação é do tech lead).

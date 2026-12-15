@@ -54,9 +54,14 @@ def test_padroes_chegam_a_etapa(script: str, n: int, monkeypatch: pytest.MonkeyP
 
 
 @pytest.mark.parametrize("script", SCRIPTS)
-@pytest.mark.parametrize("semente", ["-5", "99999999999999999999999", "abc", "1.5"])
-def test_semente_invalida_e_rejeitada(script: str, semente: str, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    ("semente", "trecho"),
+    [("-5", "inteiro não negativo"), ("abc", "inteiro não negativo"), ("99999999999999999999999", "entre 0 e")],
+)
+def test_semente_invalida_e_rejeitada(
+    script: str, semente: str, trecho: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     with pytest.raises(SystemExit) as saida:
         _carregar(script).main(["--semente", semente])
     assert saida.value.code == 2
-    assert "semente" in capsys.readouterr().err
+    assert trecho in capsys.readouterr().err

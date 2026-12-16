@@ -16,6 +16,8 @@ CODIGO_CONFIG_INVALIDA = 3
 CODIGO_ERRO_GERACAO = 4
 CODIGO_ERRO_DADOS = 5
 CODIGO_ERRO_INESPERADO = 1
+# Convenção de shell para encerramento por Ctrl+C.
+CODIGO_INTERROMPIDO = 130
 
 _log = logging.getLogger(__name__)
 
@@ -59,7 +61,7 @@ def rodar_etapa(
     parser.add_argument("--config", type=Path, default=Path("config/padrao.toml"), help="arquivo TOML de configuração")
     parser.add_argument("--semente", type=semente_valida, default=None, help="semente-mãe (sobrescreve a do arquivo)")
     args = parser.parse_args(argv)
-    with logs.configurar(etapa):
+    with logs.configurar(etapa, pastas_da_config=[args.config.parent]):
         cronometro = logs.Cronometro()
         codigo = _executar(etapa, executar, args.config, args.semente)
         duracao = f"{cronometro.segundos():.3f}"
@@ -91,6 +93,14 @@ def _executar(etapa: int, executar: Callable[[Config], int], caminho: Path, seme
     except NotImplementedError as erro:
         _log.error("erro: %s", erro)
         return CODIGO_NAO_IMPLEMENTADA
+    except KeyboardInterrupt:
+        _log.error("erro: execução interrompida")
+        return CODIGO_INTERROMPIDO
+    except SystemExit as saida:
+        if saida.code is None or isinstance(saida.code, int):
+            return saida.code or 0
+        _log.error("erro: a etapa pediu para encerrar o processo")
+        return CODIGO_ERRO_INESPERADO
     except Exception:
         # Última barreira: sem ela o Python imprimiria a pilha com caminhos absolutos.
         _log.exception("erro inesperado")

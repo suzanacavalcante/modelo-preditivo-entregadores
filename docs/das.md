@@ -1,6 +1,6 @@
 # Matriz de rastreabilidade (DAS)
 
-Versão 1.0 | Autor: tech lead | Liga **requisito -> ADR -> componente (módulo) -> issue -> teste**. Fontes: `requisitos.md` v0.5, `hld.md` v0.2 (seções 3, 8 e 14), `dados.md` v0.3, `plano-de-acao.md`. Os nomes de testes são **previstos**, exceto os da F0-01 (esqueleto, PR #43) da F0-02 (configuração e sementes, PR #44) e da F0-03 (logs), que já existem e estão marcados como "existe" nas linhas de RF-02, RF-06, RF-26, RNF-01, RNF-04, RNF-10, RNF-11 e RNF-12; a coluna indica a categoria em `tests/` (HLD seção 8) e o que a verificação prova. Lacunas estão marcadas em **LACUNA** e resumidas na seção 5.
+Versão 1.0 | Autor: tech lead | Liga **requisito -> ADR -> componente (módulo) -> issue -> teste**. Fontes: `requisitos.md` v0.5, `hld.md` v0.2 (seções 3, 8 e 14), `dados.md` v0.3, `plano-de-acao.md`. Os nomes de testes são **previstos**, exceto os da F0-01 (esqueleto, PR #43), da F0-02 (configuração e sementes, PR #44) e da F0-03 (logs), que já existem e estão marcados como "existe" nas linhas de RF-02, RF-06, RF-26, RNF-01, RNF-04, RNF-10, RNF-11, RNF-12 e RNF-14; a coluna indica a categoria em `tests/` (HLD seção 8) e o que a verificação prova. Lacunas estão marcadas em **LACUNA** e resumidas na seção 5.
 
 Convenções: "unit" = `tests/unit/`; "dados" = `tests/dados/`; "modelo" = `tests/modelo/`; "antivazamento" = `tests/antivazamento/`; "repro" = `tests/reprodutibilidade/`; "integração" = `tests/integracao/`; "aceitação" = `tests/aceitacao/` (marcador `lento`, execução manual por fase); "CI" = `tools/ci_local.py`.
 

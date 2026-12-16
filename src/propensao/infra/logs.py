@@ -2,55 +2,62 @@
 
 Duas garantias valem para tudo o que passa por aqui:
 
-- Sem caminhos pessoais: o saneamento é feito no formatador, o último ponto antes da escrita, para
-  cobrir também mensagens de terceiros e pilhas de exceção.
+- Sem caminhos pessoais: o saneamento (`saneamento.py`) é feito no formatador, o último ponto antes da
+  escrita, para cobrir também o evento, mensagens de terceiros e pilhas de exceção.
 - Sem dado individual: `registrar` só aceita valores simples e recusa os nomes de campo das linhas
-  geradas. Texto livre (`log.info`) não é inspecionado: nele só entram agregados.
+  geradas. Texto livre (`log.info`, ou o conteúdo de um valor de texto) não é inspecionado: nele só
+  entram agregados.
 
 O carimbo de tempo existe só no nome e nas linhas do log. Logs ficam fora do git e dos manifestos:
 carimbos nunca entram em arquivo que tenha o hash conferido (RNF-01).
 """
 
-import getpass
+import contextlib
 import logging
 import re
 import sys
 import time
 import traceback
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from numbers import Real
 from pathlib import Path, PurePath
 from types import TracebackType
 
-# Colunas por entregador ou por linha de observação (dados.md): nunca vão para o log.
+from propensao.infra.saneamento import Saneador
+
+# Colunas por entregador, por observação e da verdade latente (dados.md, seções 3 e 3.6): nunca vão
+# para o log. Agregados com outro nome (ex.: fanatismo_medio, entregadores) são permitidos.
 CAMPOS_INDIVIDUAIS = frozenset(
     {
+        "entregador",
         "entregador_id",
+        "time",
         "time_id",
         "fanatismo",
         "taxa_aceite_base",
+        "taxa_aceite_hist",
         "turno",
         "no_turno",
         "em_corrida",
         "online",
         "aceitou",
+        "corrida_continua",
+        "queda_liquida",
+        "p_online",
+        "p_aceitou",
+        "p_aceitou_sem_jogo",
     }
 )
+_SEM_SEPARADOR = frozenset(campo.replace("_", "") for campo in CAMPOS_INDIVIDUAIS)
+# Chaves que o formatador já escreve; repeti-las tornaria a linha ambígua.
+_RESERVADAS = frozenset({"momento", "nivel", "origem", "evento", "mensagem", "tipo_excecao", "causa", "pilha"})
+_CONTROLE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_PASTA_DOS_PACOTES = Path(__file__).parents[2]
 
 _RAIZ = logging.getLogger("propensao")
 _log = logging.getLogger(__name__)
-
-# Aplicados nesta ordem: o nome na pasta de usuários sai antes de as pastas serem descartadas,
-# senão um caminho que termina nele o deixaria como "nome do arquivo".
-_PASTA_DE_USUARIO = re.compile(r'(?i)(?<![\w-])((?:users|home)[\\/]+)[^\\/:"<>|*?\r\n]+')
-_PASTAS_WINDOWS = re.compile(
-    r'(?:(?<![A-Za-z0-9])[A-Za-z]:(?=[\\/])|(?<![\w.:>\\/])[\\/]{2,}(?=[^\\/\s]))[\\/]*(?:[^\\/:"<>|*?\r\n]+[\\/]+)*'
-)
-# Enraizado sem letra de disco; exige ao menos uma pasta para não confundir com escapes como "\\n".
-_PASTAS_SEM_DISCO = re.compile(r'(?<![\w.~:<>%\\/-])(?:\\+[^\\/:"<>|*?\s][^\\/:"<>|*?\r\n]*)+\\+')
-_PASTAS_POSIX = re.compile(r'(?<![\w.~:<>\\/-])/(?=[^/\s])(?:[^/\s:"<>][^/:"<>\r\n]*/)*')
 
 
 class Cronometro:
@@ -75,15 +82,24 @@ def registrar(log: logging.Logger, evento: str, /, **campos: object) -> None:
         campos: valores simples (texto, número, caminho ou None), sempre agregados.
 
     Raises:
-        ValueError: se a chave for um campo individual.
+        ValueError: se a chave for um campo individual, reservada ou não for um identificador.
         TypeError: se o valor for uma coleção ou outro objeto composto.
     """
     for chave, valor in campos.items():
-        if chave in CAMPOS_INDIVIDUAIS:
+        if _e_individual(chave):
             raise ValueError(f"campo individual não pode ir para o log: {chave}")
+        if chave in _RESERVADAS or not chave.isidentifier():
+            raise ValueError(f"chave reservada ou inválida no log: {chave!r}")
         if not (valor is None or isinstance(valor, str | Real | PurePath)):
             raise TypeError(f"o campo {chave} exige um valor simples, recebido {type(valor).__name__}")
     log.info(evento, extra={"campos": campos})
+
+
+def _e_individual(chave: str) -> bool:
+    nome = chave.casefold()
+    partes = set(nome.split("_"))
+    identificador = partes & {"id", "ids"} and partes & {"entregador", "entregadores", "time", "times"}
+    return nome.replace("_", "") in _SEM_SEPARADOR or bool(identificador)
 
 
 def registrar_tabela(log: logging.Logger, nome: str, linhas: int, colunas: int) -> None:
@@ -98,7 +114,10 @@ def registrar_saida(log: logging.Logger, caminho: Path) -> None:
 
 @contextmanager
 def configurar(
-    etapa: int, pasta: Path = Path("logs"), agora: Callable[[], datetime] = datetime.now
+    etapa: int,
+    pasta: Path = Path("logs"),
+    agora: Callable[[], datetime] = datetime.now,
+    pastas_da_config: Sequence[Path] = (),
 ) -> Iterator[Path | None]:
     """Liga o console e o arquivo de log durante uma etapa e desliga ao sair.
 
@@ -106,13 +125,14 @@ def configurar(
         etapa: número do script.
         pasta: pasta dos arquivos de log.
         agora: relógio do carimbo no nome do arquivo.
+        pastas_da_config: pastas informadas pelo usuário, para não aparecerem em mensagens.
 
     Yields:
         O arquivo criado, ou None se não foi possível criá-lo (os logs seguem só no console).
     """
-    formatador = _Formatador(Path.cwd())
+    formatador = _Formatador(Saneador.do_ambiente(pastas_da_config))
     anteriores = _RAIZ.level, _RAIZ.propagate
-    handlers: list[logging.Handler] = [logging.StreamHandler(sys.stderr)]
+    handlers: list[logging.Handler] = [_Console(sys.stderr)]
     handlers[0].setFormatter(formatador)
     _RAIZ.addHandler(handlers[0])
     _RAIZ.setLevel(logging.INFO)
@@ -134,20 +154,51 @@ def configurar(
             _RAIZ.addHandler(arquivo)
         yield caminho
     finally:
-        for handler in handlers:
+        # O arquivo sai primeiro: uma falha ao fechá-lo ainda é avisada no console.
+        for handler in reversed(handlers):
             _RAIZ.removeHandler(handler)
             handler.close()
         _RAIZ.setLevel(anteriores[0])
         _RAIZ.propagate = anteriores[1]
 
 
-def _criar_arquivo(pasta: Path, nome: str) -> tuple[logging.FileHandler, Path]:
+class _Console(logging.StreamHandler):  # type: ignore[type-arg]
+    # O tratamento padrão imprimiria a pilha e os argumentos crus, sem saneamento.
+    def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
+        with contextlib.suppress(OSError, ValueError):
+            sys.stderr.write("falha ao escrever uma linha de log no console\n")
+
+
+class _Arquivo(logging.FileHandler):
+    """Arquivo de log cujas falhas (ex.: disco cheio) não derrubam a etapa nem vazam caminhos."""
+
+    _falhou = False
+
+    def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
+        self._avisar()
+
+    def close(self) -> None:
+        try:
+            super().close()
+        # ValueError: o stream já foi fechado por fora.
+        except (OSError, ValueError):
+            self._avisar()
+
+    def _avisar(self) -> None:
+        if self._falhou:
+            return
+        self._falhou = True
+        erro = sys.exc_info()[1]
+        _log.warning("falha ao escrever o arquivo de log (%s); confira o console", type(erro).__name__)
+
+
+def _criar_arquivo(pasta: Path, nome: str) -> tuple[_Arquivo, Path]:
     pasta.mkdir(parents=True, exist_ok=True)
     # O modo "x" cria sem sobrescrever, mesmo com duas execuções no mesmo segundo.
     for numero in range(1, 1000):
         caminho = pasta / (f"{nome}.log" if numero == 1 else f"{nome}_{numero}.log")
         try:
-            return logging.FileHandler(caminho, mode="x", encoding="utf-8", errors="backslashreplace"), caminho
+            return _Arquivo(caminho, mode="x", encoding="utf-8", errors="backslashreplace"), caminho
         except FileExistsError:
             continue
     raise FileExistsError(nome)
@@ -156,10 +207,9 @@ def _criar_arquivo(pasta: Path, nome: str) -> tuple[logging.FileHandler, Path]:
 class _Formatador(logging.Formatter):
     """Uma linha `chave=valor` por registro, já saneada."""
 
-    def __init__(self, base: Path) -> None:
+    def __init__(self, saneador: Saneador) -> None:
         super().__init__(datefmt="%Y-%m-%dT%H:%M:%S")
-        self._base = _padrao_da_base(base)
-        self._usuario = _padrao_do_usuario()
+        self._saneador = saneador
 
     def format(self, record: logging.LogRecord) -> str:
         partes = [
@@ -169,42 +219,61 @@ class _Formatador(logging.Formatter):
         ]
         campos: dict[str, object] | None = getattr(record, "campos", None)
         if campos is None:
-            partes.append(f"mensagem={_citar(self._sanear(_mensagem(record)))}")
+            partes.append(f"mensagem={_citar(self._saneador.texto(_mensagem(record)))}")
         else:
-            partes.append(f"evento={record.getMessage()}")
+            partes.append(f"evento={self._valor(record.getMessage())}")
             partes.extend(f"{chave}={self._valor(valor)}" for chave, valor in campos.items())
-        if record.exc_info and record.exc_info[0]:
-            partes.extend(self._excecao(record.exc_info[0], record.exc_info[2]))
+        if record.exc_info and record.exc_info[1]:
+            partes.extend(self._excecao(record.exc_info[1], record.exc_info[2]))
         return " ".join(partes)
 
     def _valor(self, valor: object) -> str:
         if valor is None:
             return "nulo"
-        texto = self._sanear(valor.as_posix() if isinstance(valor, PurePath) else str(valor))
-        if not texto or any(c.isspace() or c in '="' for c in texto):
+        texto = self._saneador.caminho(valor) if isinstance(valor, PurePath) else self._saneador.texto(str(valor))
+        if not texto or _CONTROLE.search(texto) or any(c.isspace() or c in '="' for c in texto):
             return _citar(texto)
         return texto
 
-    # Só o tipo e os pontos da pilha: a mensagem de uma exceção inesperada pode trazer linhas de dados.
-    def _excecao(self, tipo: type[BaseException], pilha: TracebackType | None) -> list[str]:
+    # A mensagem de uma exceção inesperada pode trazer linhas de dados: vão só os tipos, a pilha e,
+    # para erro do sistema, o número e o arquivo.
+    def _excecao(self, erro: BaseException, pilha: TracebackType | None) -> list[str]:
+        cadeia = _causas(erro)
+        partes = [f"tipo_excecao={type(erro).__name__}"]
+        if cadeia:
+            partes.append(f"causa={','.join(type(causa).__name__ for causa in cadeia)}")
+        do_sistema = next((e for e in [erro, *cadeia] if isinstance(e, OSError)), None)
+        if do_sistema and do_sistema.errno is not None:
+            partes.append(f"errno={do_sistema.errno}")
+        if do_sistema and isinstance(do_sistema.filename, str | PurePath):
+            partes.append(f"arquivo={self._valor(Path(do_sistema.filename))}")
         quadros = traceback.StackSummary.extract(traceback.walk_tb(pilha), lookup_lines=False)
-        pontos = " | ".join(f"{Path(q.filename).as_posix()}:{q.lineno} {q.name}" for q in quadros)
-        return [f"tipo_excecao={tipo.__name__}", f"pilha={_citar(self._sanear(pontos))}"]
+        pontos = " | ".join(f"{self._arquivo_do_quadro(q.filename)}:{q.lineno} {q.name}" for q in quadros)
+        return [*partes, f"pilha={_citar(pontos)}"]
 
-    def _sanear(self, texto: str) -> str:
-        if self._base:
-            texto = self._base.sub(lambda achado: "" if achado["separador"] else ".", texto)
-        texto = _PASTA_DE_USUARIO.sub(r"\g<1>usuario", texto)
-        texto = _PASTAS_WINDOWS.sub("<externo>/", texto)
-        texto = _PASTAS_SEM_DISCO.sub("<externo>/", texto)
-        texto = _PASTAS_POSIX.sub("<externo>/", texto)
-        if self._usuario:
-            texto = self._usuario.sub("<usuario>", texto)
-        return texto
+    def _arquivo_do_quadro(self, nome: str) -> str:
+        caminho = Path(nome)
+        # Nomes de pacote e de biblioteca são úteis e não identificam ninguém, onde quer que estejam.
+        if "site-packages" in caminho.parts:
+            return "/".join(caminho.parts[caminho.parts.index("site-packages") :])
+        if caminho.is_relative_to(_PASTA_DOS_PACOTES):
+            return caminho.relative_to(_PASTA_DOS_PACOTES).as_posix()
+        return self._saneador.caminho(caminho)
+
+
+def _causas(erro: BaseException) -> list[BaseException]:
+    causas: list[BaseException] = []
+    atual: BaseException | None = erro
+    while atual is not None:
+        atual = atual.__cause__ or (None if atual.__suppress_context__ else atual.__context__)
+        if atual is None or atual is erro or atual in causas:
+            break
+        causas.append(atual)
+    return causas
 
 
 def _mensagem(record: logging.LogRecord) -> str:
-    # Sem isto, o logging imprimiria a pilha e os argumentos crus no console.
+    # Sem isto, uma mensagem com argumentos errados perderia a linha inteira.
     try:
         return record.getMessage()
     except (TypeError, ValueError, KeyError):
@@ -212,24 +281,6 @@ def _mensagem(record: logging.LogRecord) -> str:
 
 
 def _citar(texto: str) -> str:
-    # Sem quebras de linha: um valor não pode forjar outra linha de log.
-    return '"' + "\\n".join(texto.splitlines()).replace('"', '\\"') + '"'
-
-
-def _padrao_da_base(base: Path) -> re.Pattern[str] | None:
-    # Na raiz do disco, "tornar relativo" só revelaria as pastas de usuário.
-    if len(base.parts) < 2:
-        return None
-    partes = r"[\\/]+".join(re.escape(parte.strip("\\/")) for parte in base.parts)
-    return re.compile(rf"(?i){partes}(?:(?P<separador>[\\/]+)|(?![\w.~-]))")
-
-
-def _padrao_do_usuario() -> re.Pattern[str] | None:
-    try:
-        usuario = getpass.getuser()
-    except (OSError, ImportError, KeyError):
-        return None
-    # Nomes muito curtos apagariam palavras comuns.
-    if len(usuario) < 3:
-        return None
-    return re.compile(rf"(?i)(?<![^\W_]){re.escape(usuario)}(?![^\W_])")
+    # Controles escapados: um valor não pode forjar outra linha nem comandar o terminal.
+    escapado = _CONTROLE.sub(lambda achado: repr(achado[0])[1:-1], texto.replace('"', '\\"'))
+    return f'"{escapado}"'

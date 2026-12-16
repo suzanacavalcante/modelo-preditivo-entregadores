@@ -9,6 +9,7 @@ import pytest
 from propensao.config import Config, carregar_config
 from propensao.infra import logs
 from propensao.nucleo.erros import ErroDados, ErroGeracao
+from propensao.pipeline import argumentos
 from propensao.pipeline.argumentos import rodar_etapa
 from tests.apoio_config import copiar_config, rodar_script
 
@@ -97,3 +98,60 @@ def test_script_real_grava_o_log(projeto: Path) -> None:
     assert "semente=11 hash_config=" in texto
     assert "etapa 01 ainda não implementada" in texto
     assert texto == resultado.stderr
+
+
+@pytest.mark.parametrize(
+    ("levantar", "codigo", "trecho"),
+    [
+        (KeyboardInterrupt(), 130, "erro: execução interrompida"),
+        (SystemExit(7), 7, ""),
+        (SystemExit(None), 0, ""),
+        (SystemExit("segredo"), 1, "erro: a etapa pediu para encerrar o processo"),
+    ],
+)
+def test_interrupcao_e_saida_registram_o_fim(projeto: Path, levantar: BaseException, codigo: int, trecho: str) -> None:
+    def falhar(config: Config) -> int:
+        raise levantar
+
+    assert _rodar(falhar) == codigo
+    texto = _log_da_etapa(projeto)
+    assert trecho in texto
+    assert f"evento=fim etapa=01 codigo={codigo} duracao_s=" in texto
+    assert "segredo" not in texto and "Traceback" not in texto
+
+
+def test_duracao_vem_do_cronometro(projeto: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    instantes = iter([10.0, 12.5])
+    real = logs.Cronometro
+    monkeypatch.setattr(argumentos.logs, "Cronometro", lambda: real(relogio=lambda: next(instantes)))
+    assert _rodar(_exemplo) == 0
+    assert "codigo=0 duracao_s=2.500" in _log_da_etapa(projeto)
+
+
+def test_falha_de_escrita_nao_muda_o_codigo_da_etapa(projeto: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    def encher_o_disco(config: Config) -> int:
+        for handler in logging.getLogger("propensao").handlers:
+            if isinstance(handler, logging.FileHandler):
+                assert handler.stream
+                handler.stream.close()
+        return 0
+
+    assert _rodar(encher_o_disco) == 0
+    erro = capsys.readouterr().err
+    assert "falha ao escrever o arquivo de log" in erro
+    assert "Traceback" not in erro and str(projeto) not in erro
+
+
+@pytest.mark.parametrize("pasta_fora", ["Area de trabalho/minhas coisas", "Meus Projetos ção"])
+def test_config_externa_com_espacos_nao_vaza_pastas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pasta_fora: str
+) -> None:
+    fora = tmp_path / pasta_fora
+    dentro = tmp_path / "projeto"
+    dentro.mkdir()
+    config = copiar_config(fora)
+    monkeypatch.chdir(dentro)
+    assert _rodar(_exemplo, "--config", str(config / "nao_existe.toml")) == 3
+    texto = _log_da_etapa(dentro)
+    assert "arquivo de configuração não encontrado: <externo>/nao_existe.toml" in texto
+    assert "coisas" not in texto and "Projetos" not in texto

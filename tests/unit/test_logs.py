@@ -1,12 +1,14 @@
 """Formato, arquivo, cronômetro e proteção de dados dos logs (RNF-14, F0-03)."""
 
+import errno
+import json
 import logging
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from propensao.infra import logs
+from propensao.infra import logs, saneamento
 
 AGORA = datetime(2026, 3, 1, 14, 5, 9)
 _log = logging.getLogger("propensao.teste")
@@ -99,7 +101,7 @@ def test_sem_permissao_segue_no_console(monkeypatch: pytest.MonkeyPatch, capsys:
     def negar(*args: object, **kwargs: object) -> None:
         raise PermissionError(13, "negado", str(Path.home() / "x.log"))
 
-    monkeypatch.setattr(logging, "FileHandler", negar)
+    monkeypatch.setattr(logs, "_Arquivo", negar)
     with logs.configurar(1, agora=_relogio) as arquivo:
         _log.info("continua")
     assert arquivo is None
@@ -119,13 +121,13 @@ def test_cronometro_com_relogio_injetado() -> None:
     ("caminho", "esperado"),
     [
         (r"C:\Users\Fulano\dados\x.csv", "<externo>/x.csv"),
-        (r"D:\Maria Silva\minha pasta\x.csv", "<externo>/x.csv"),
+        (r"D:\Maria Silva\Minha Pasta\x.csv", "<externo>/x.csv"),
         ("c:/users/Fulano de Tal/x.csv", "<externo>/x.csv"),
         (r"\\servidor\pasta\x.csv", "<externo>/x.csv"),
         ("/home/fulano/dados/x.csv", "<externo>/x.csv"),
         ("/Users/fulano/x.csv", "<externo>/x.csv"),
         ("/var/x.csv", "<externo>/x.csv"),
-        (r"\dados\minha pasta\x.csv", "<externo>/x.csv"),
+        (r"\dados\Minha Pasta\x.csv", "<externo>/x.csv"),
     ],
 )
 def test_caminho_absoluto_de_fora_perde_as_pastas(caminho: str, esperado: str) -> None:
@@ -144,7 +146,7 @@ def test_a_propria_pasta_do_usuario_nao_revela_o_nome(caminho: str) -> None:
 
 
 def test_nome_do_usuario_solto_e_ocultado(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(logs.getpass, "getuser", lambda: "zuleide")
+    monkeypatch.setattr(saneamento.getpass, "getuser", lambda: "zuleide")
     linha = _registrado("arquivo de Zuleide em ../../zuleide/x")
     assert "uleide" not in linha
     assert "<usuario>" in linha
@@ -154,7 +156,7 @@ def test_sem_nome_de_usuario_no_sistema(monkeypatch: pytest.MonkeyPatch) -> None
     def falhar() -> str:
         raise OSError("sem usuário")
 
-    monkeypatch.setattr(logs.getpass, "getuser", falhar)
+    monkeypatch.setattr(saneamento.getpass, "getuser", falhar)
     assert "ok" in _registrado("ok")
 
 
@@ -216,3 +218,147 @@ def test_argumentos_errados_nao_despejam_pilha_nem_valores(capsys: pytest.Captur
     erro = capsys.readouterr().err
     assert "Traceback" not in erro
     assert "entregador 17" not in erro
+
+
+@pytest.mark.parametrize("evento", [r"gravado em C:\Users\Maria Souza\x.csv", "gravado em /srv/empresa/x.csv"])
+def test_evento_tambem_e_saneado_e_citado(evento: str) -> None:
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        logs.registrar(_log, evento)
+    assert 'evento="gravado em <externo>/x.csv"' in _ler(arquivo)
+
+
+@pytest.mark.parametrize(
+    "chave",
+    [
+        "Entregador_ID", "entregadorId", "id_entregador", "entregador", "entregador_ids", "ids_entregadores",
+        "id_time", "time", "TIME_ID", "p_online", "p_aceitou", "p_aceitou_sem_jogo", "queda_liquida",
+        "corrida_continua", "Aceitou", "taxa_aceite_hist",
+    ],
+)  # fmt: skip
+def test_variacoes_de_campo_individual_sao_recusadas(chave: str) -> None:
+    with pytest.raises(ValueError, match="individual"):
+        logs.registrar(_log, "x", **{chave: 1})
+
+
+def test_agregados_continuam_permitidos() -> None:
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        logs.registrar(_log, "x", entregadores=60, fanatismo_medio=0.5, linhas_online=3, ids_jogos=2)
+    assert "entregadores=60 fanatismo_medio=0.5 linhas_online=3 ids_jogos=2" in _ler(arquivo)
+
+
+@pytest.mark.parametrize("chave", ["nivel", "evento", "momento", "origem", "mensagem", "pilha", "a b", "a=b"])
+def test_chave_reservada_ou_invalida_e_recusada(chave: str) -> None:
+    with pytest.raises(ValueError, match="reservada"):
+        logs.registrar(_log, "x", **{chave: 1})
+
+
+def test_valor_com_igual_ou_aspas_e_citado() -> None:
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        logs.registrar(_log, "x", a="b=c", d='e"f')
+    assert 'evento=x a="b=c" d="e\\"f"' in _ler(arquivo)
+
+
+def test_controles_sao_escapados(capsys: pytest.CaptureFixture[str]) -> None:
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        _log.info("a\x1b[31mb\tc\x9bd")
+        logs.registrar(_log, "x", valor="a\x1b\x00")
+    texto = _ler(arquivo) + capsys.readouterr().err
+    assert "\x1b" not in texto
+    assert "a\\x1b[31mb\\tc\\x9bd" in texto
+    assert 'valor="a\\x1b\\x00"' in texto
+
+
+def test_caractere_invalido_em_utf8_nao_perde_a_linha() -> None:
+    assert "a\\udcffb" in _registrado("a\udcffb")
+
+
+class _SemEspaco:
+    def write(self, texto: str) -> None:
+        raise OSError(errno.ENOSPC, "disco cheio", str(Path.home() / "x.log"))
+
+    def flush(self) -> None:
+        self.write("")
+
+    def close(self) -> None:
+        self.write("")
+
+
+def test_falha_de_escrita_avisa_uma_vez_e_nao_levanta(capsys: pytest.CaptureFixture[str]) -> None:
+    raiz = logging.getLogger("propensao")
+    with logs.configurar(1, agora=_relogio):
+        [arquivo] = [h for h in raiz.handlers if isinstance(h, logging.FileHandler)]
+        assert arquivo.stream
+        arquivo.stream.close()
+        arquivo.stream = _SemEspaco()  # type: ignore[assignment]
+        _log.info("primeira")
+        _log.info("segunda")
+    erro = capsys.readouterr().err
+    assert erro.count("falha ao escrever o arquivo de log (OSError)") == 1
+    assert "primeira" in erro and "segunda" in erro
+    assert "Logging error" not in erro and "Traceback" not in erro
+    assert str(Path.home()) not in erro
+    assert raiz.handlers == [] and raiz.propagate is True
+
+
+def test_falha_no_console_nao_despeja_pilha(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with logs.configurar(1, agora=_relogio):
+        [console] = [h for h in logging.getLogger("propensao").handlers if type(h).__name__ == "_Console"]
+        monkeypatch.setattr(console, "format", lambda record: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            console.format(logging.makeLogRecord({}))
+        monkeypatch.setattr(console, "emit", lambda record: console.handleError(record))
+        _log.info("segredo")
+    erro = capsys.readouterr().err
+    assert "falha ao escrever uma linha de log" in erro
+    assert "segredo" not in erro and "Traceback" not in erro
+
+
+def test_o_arquivo_e_fechado_ao_sair() -> None:
+    with logs.configurar(1, agora=_relogio):
+        handlers = list(logging.getLogger("propensao").handlers)
+    [arquivo] = [h for h in handlers if isinstance(h, logging.FileHandler)]
+    assert arquivo.stream is None
+
+
+def test_excecao_traz_a_cadeia_e_o_arquivo_sem_a_mensagem() -> None:
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        try:
+            try:
+                open(Path("data") / "nao_existe.csv")  # noqa: SIM115
+            except OSError as erro:
+                raise RuntimeError("linha do entregador 17") from erro
+        except RuntimeError:
+            _log.exception("falhou")
+        try:
+            json.loads("{entregador 17")
+        except ValueError:
+            try:
+                raise KeyError("17")  # noqa: B904
+            except KeyError:
+                _log.exception("falhou")
+    texto = _ler(arquivo)
+    assert "tipo_excecao=RuntimeError causa=FileNotFoundError errno=2 arquivo=data/nao_existe.csv" in texto
+    assert "tipo_excecao=KeyError causa=JSONDecodeError pilha=" in texto
+    assert "entregador" not in texto
+
+
+def test_pilha_saneada_e_pacotes_identificados() -> None:
+    codigo = compile("raise KeyError(1)", r"C:\Users\Fulano\segredo\x.py", "exec")
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        acoes = [
+            lambda: exec(codigo),
+            lambda: json.loads(None),  # type: ignore[arg-type]
+            lambda: logs.registrar(_log, "a b", time=1),
+        ]
+        for acao in acoes:
+            try:
+                acao()
+            except (KeyError, TypeError, ValueError):
+                _log.exception("falhou")
+    texto = _ler(arquivo)
+    assert "<externo>/x.py:1 <module>" in texto
+    assert "Fulano" not in texto and "segredo" not in texto
+    assert "propensao/infra/logs.py:" in texto
+    assert str(Path(__file__).parents[2]) not in texto

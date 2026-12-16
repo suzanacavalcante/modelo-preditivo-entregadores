@@ -98,7 +98,7 @@ def carregar_config(caminho: Path, semente: int | None = None) -> Config:
         ErroConfig: arquivo ausente, ilegível ou com valor inválido.
     """
     if not caminho.name:
-        raise ErroConfig(f"'{caminho}' não é um arquivo de configuração")
+        raise ErroConfig(f"'{caminho.as_posix()}' não é um arquivo de configuração")
     caminho_referencia = caminho.with_name(NOME_REFERENCIA)
     dados, conteudo = _ler(caminho)
     dados_referencia, conteudo_referencia = _ler(caminho_referencia)
@@ -106,12 +106,12 @@ def carregar_config(caminho: Path, semente: int | None = None) -> Config:
         arquivo = construir(_Arquivo, dados)
         _validar_cruzadas(arquivo)
     except ErroConfig as erro:
-        raise ErroConfig(f"{caminho}: {erro}") from erro
+        raise ErroConfig(f"{caminho.as_posix()}: {erro}") from erro
     try:
         referencia = construir(Referencia, dados_referencia)
         validar_referencia(referencia, arquivo.jogos.duracao_maxima_min)
     except ErroConfig as erro:
-        raise ErroConfig(f"{caminho_referencia}: {erro}") from erro
+        raise ErroConfig(f"{caminho_referencia.as_posix()}: {erro}") from erro
 
     secoes = {campo.name: getattr(arquivo, campo.name) for campo in dataclasses.fields(arquivo)}
     if semente is not None:
@@ -126,23 +126,23 @@ def _ler(caminho: Path) -> tuple[dict[str, Any], bytes]:
     try:
         conteudo = caminho.read_bytes()
     except FileNotFoundError as erro:
-        raise ErroConfig(f"arquivo de configuração não encontrado: {caminho}") from erro
+        raise ErroConfig(f"arquivo de configuração não encontrado: {caminho.as_posix()}") from erro
     except (OSError, ValueError) as erro:
-        raise ErroConfig(f"não foi possível ler o arquivo de configuração: {caminho}") from erro
+        raise ErroConfig(f"não foi possível ler o arquivo de configuração: {caminho.as_posix()}") from erro
     try:
         return tomllib.loads(conteudo.decode("utf-8-sig")), conteudo
     except UnicodeDecodeError as erro:
-        raise ErroConfig(f"{caminho}: o arquivo não está em UTF-8") from erro
+        raise ErroConfig(f"{caminho.as_posix()}: o arquivo não está em UTF-8") from erro
     except tomllib.TOMLDecodeError as erro:
         # A mensagem do tomllib é em inglês; só a posição é aproveitada.
         posicao = re.search(r"line (\d+), column (\d+)", str(erro))
         onde = f" na linha {posicao[1]}, coluna {posicao[2]}" if posicao else ""
-        raise ErroConfig(f"{caminho}: erro de sintaxe TOML{onde}") from erro
+        raise ErroConfig(f"{caminho.as_posix()}: erro de sintaxe TOML{onde}") from erro
     except RecursionError as erro:
-        raise ErroConfig(f"{caminho}: aninhamento excessivo de listas ou tabelas") from erro
+        raise ErroConfig(f"{caminho.as_posix()}: aninhamento excessivo de listas ou tabelas") from erro
     except ValueError as erro:
         # Fica por último: as duas exceções acima também são ValueError.
-        raise ErroConfig(f"{caminho}: há um número grande demais ou um valor ilegível") from erro
+        raise ErroConfig(f"{caminho.as_posix()}: há um número grande demais ou um valor ilegível") from erro
 
 
 def _hash(*conteudos: bytes) -> str:
@@ -193,7 +193,7 @@ def _verificar_limites_afrouxados(limites: Validacao, caminho: Path) -> None:
     lista = ", ".join(frouxos)
     if not limites.permitir_limites_frouxos:
         raise ErroConfig(
-            f"{caminho}: [validacao] afrouxa os limites dos requisitos ({lista}); isso só é aceito com "
+            f"{caminho.as_posix()}: [validacao] afrouxa os limites dos requisitos ({lista}); isso só é aceito com "
             "permitir_limites_frouxos = true, em perfil de teste que não serve para avaliar resultados"
         )
-    _log.warning("aviso: %s: limites de [validacao] mais frouxos que os requisitos: %s", caminho, lista)
+    _log.warning("aviso: %s: limites de [validacao] mais frouxos que os requisitos: %s", caminho.as_posix(), lista)

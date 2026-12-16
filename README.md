@@ -38,7 +38,7 @@ As entradas, saídas e requisitos de cada script estão em [`docs/hld.md`](docs/
 
 ## Como será executado (quando existir)
 
-A execução do pipeline ainda **não é possível**: há apenas o esqueleto instalável (seção "Instalação do esqueleto" abaixo) e a validação da configuração (seção "Configuração"). O plano completo é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). O roteiro completo de execução (01 a 05 e o comando de qualidade) será publicado e verificado na issue F5-01; por ora, só a instalação do esqueleto abaixo é suportada.
+A execução do pipeline ainda **não é possível**: há apenas o esqueleto instalável (seção "Instalação do esqueleto" abaixo) e a validação da configuração (seção "Configuração"). O plano completo é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). O roteiro completo de execução (01 a 05 e o comando de qualidade) será publicado e verificado na issue F5-01; por ora, só a instalação do esqueleto e a validação da configuração, descritas abaixo, são suportadas.
 
 ### Instalação do esqueleto (F0-01)
 

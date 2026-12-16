@@ -1,8 +1,17 @@
-"""Validadores de argumentos de linha de comando compartilhados pelos scripts."""
+"""Linha de comando comum aos scripts: argumentos, carga da configuração e códigos de saída."""
 
 import argparse
+import sys
+from collections.abc import Callable
+from pathlib import Path
 
-SEMENTE_MAXIMA = 2**32 - 1
+from propensao.config import Config, carregar_config
+from propensao.nucleo.aleatorio import SEMENTE_MAXIMA
+from propensao.nucleo.erros import ErroConfig
+
+# O argparse já usa 2 para uso incorreto; a configuração inválida tem código próprio.
+CODIGO_NAO_IMPLEMENTADA = 2
+CODIGO_CONFIG_INVALIDA = 3
 
 
 def semente_valida(texto: str) -> int:
@@ -20,3 +29,28 @@ def semente_valida(texto: str) -> int:
     if valor > SEMENTE_MAXIMA:  # o limite inferior (0) já é garantido pela checagem de dígitos
         raise argparse.ArgumentTypeError(f"semente deve estar entre 0 e {SEMENTE_MAXIMA}, recebido {valor}")
     return valor
+
+
+def rodar_etapa(descricao: str | None, executar: Callable[[Config], int], argv: list[str] | None = None) -> int:
+    """Lê os argumentos, carrega a configuração e executa a etapa.
+
+    Args:
+        descricao: texto da ajuda do script.
+        executar: função da etapa.
+        argv: argumentos; None usa os do processo.
+
+    Returns:
+        O código de saída do script.
+    """
+    parser = argparse.ArgumentParser(description=descricao)
+    parser.add_argument("--config", type=Path, default=Path("config/padrao.toml"), help="arquivo TOML de configuração")
+    parser.add_argument("--semente", type=semente_valida, default=None, help="semente-mãe (sobrescreve a do arquivo)")
+    args = parser.parse_args(argv)
+    try:
+        return executar(carregar_config(args.config, args.semente))
+    except ErroConfig as erro:
+        print(f"erro de configuração: {erro}", file=sys.stderr)
+        return CODIGO_CONFIG_INVALIDA
+    except NotImplementedError as erro:
+        print(f"erro: {erro}", file=sys.stderr)
+        return CODIGO_NAO_IMPLEMENTADA

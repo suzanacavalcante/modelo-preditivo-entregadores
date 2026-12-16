@@ -1,0 +1,91 @@
+# Configuração completa (volume real). Significado dos parâmetros: docs/dados.md, seção 5.
+# As tabelas de referência ficam em referencia.toml, nesta mesma pasta.
+# Mudar limiar, epsilon ou piso exige ADR (DoD 9).
+
+[geral]
+# Semente principal decidida pelo usuário; adicionais 2027 a 2030. Não usar 1 a 4 (calibração do protótipo).
+semente = 2026
+data_inicio = 2030-01-07
+n_dias = 180
+raiz_dados = "data"
+# Falso nas execuções multi-semente (ADR 0012).
+gravar_verdade_latente = true
+
+[entregadores]
+n = 300
+fracao_sem_time = 0.15
+fanatismo_alfa = 2.5
+fanatismo_beta = 2.0
+# taxa_aceite_base = minima + amplitude x Beta(alfa, beta)
+taxa_base_minima = 0.5
+taxa_base_amplitude = 0.45
+taxa_base_alfa = 2.5
+taxa_base_beta = 2.0
+
+[jogos]
+n = 300
+p_classico = 0.15
+acrescimo_classico = 0.15
+duracao_minima_min = 105
+duracao_maxima_min = 120
+descanso_min_horas = 48
+max_tentativas = 100000
+
+[contexto]
+demanda_base = 0.08
+pico_almoco_amplitude = 0.8
+pico_almoco_centro = 12.5
+pico_almoco_desvio = 1.2
+pico_jantar_amplitude = 0.9
+pico_jantar_centro = 20.0
+pico_jantar_desvio = 1.5
+fator_fim_de_semana = 1.1
+ruido_desvio = 0.05
+p_inicio_chuva = 0.03
+p_persistencia_chuva = 0.80
+chuva_alfa = 2.0
+chuva_beta = 3.0
+
+# PROVISÓRIO: valores propostos em dados.md e no ADR 0014; o congelamento é da issue F0-05.
+[efeito]
+ganho_queda = 1.5
+queda_max = 0.5
+fracao_pre = 0.2
+fracao_comp = 0.3
+janela_compensacao_min = 60
+p_corrida_continua = 0.35
+# 0 no controle negativo.
+escala = 1.0
+
+[features]
+horizonte_horas = 3.0
+peso_prior = 5.0
+prior_taxa = 0.5
+dias_aquecimento = 0
+
+# PROVISÓRIO: a grade (ADR 0007, até 6 combinações) ainda não foi definida; esta é a do protótipo (dados.md, seção 16).
+[modelo]
+grade = [{ max_iter = 150, taxa_aprendizado = 0.08 }]
+
+# PROVISÓRIO: o congelamento é da issue F0-05.
+[avaliacao]
+epsilon_ruido = 0.02
+epsilon_mono = 0.01
+n_min_faixa = 200
+n_min_grupo_a = 25
+n_min_dias = 3
+bins_calibracao = 10
+reamostras = 1000
+
+# PROVISÓRIO: o congelamento é da issue F0-05.
+[fator]
+piso = 0.3
+eps = 1e-6
+
+[validacao]
+n_dias_min = 150
+n_dias_max = 180
+n_jogos_min = 250
+n_jogos_max = 350
+min_jogos_teste_erro = 30
+min_jogos_teste_alerta = 50

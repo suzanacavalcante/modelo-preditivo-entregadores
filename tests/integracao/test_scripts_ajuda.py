@@ -17,6 +17,7 @@ def test_help(script: str) -> None:
         capture_output=True,
         text=True,
         check=False,
+        cwd=RAIZ,
     )
     assert resultado.returncode == 0
     assert "--config" in resultado.stdout
@@ -30,6 +31,7 @@ def test_etapa_nao_implementada_sai_com_erro_claro(script: str) -> None:
         capture_output=True,
         text=True,
         check=False,
+        cwd=RAIZ,
     )
     assert resultado.returncode == 2
     assert "não implementada" in resultado.stderr

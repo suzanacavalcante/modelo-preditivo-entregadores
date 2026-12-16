@@ -7,6 +7,8 @@ from types import ModuleType
 
 import pytest
 
+from propensao.config import Config, carregar_config
+from tests.apoio_config import copiar_config
 from tests.conftest import RAIZ
 
 SCRIPTS = {
@@ -27,11 +29,11 @@ def _carregar(script: str) -> ModuleType:
     return modulo
 
 
-def _espiar(monkeypatch: pytest.MonkeyPatch, n: int) -> list[tuple[Path, int | None]]:
-    chamadas: list[tuple[Path, int | None]] = []
+def _espiar(monkeypatch: pytest.MonkeyPatch, n: int) -> list[Config]:
+    chamadas: list[Config] = []
 
-    def falsa(caminho_config: Path, semente: int | None = None) -> int:
-        chamadas.append((caminho_config, semente))
+    def falsa(config: Config) -> int:
+        chamadas.append(config)
         return 0
 
     etapa = importlib.import_module(f"propensao.pipeline.etapa_{n:02d}")
@@ -40,17 +42,21 @@ def _espiar(monkeypatch: pytest.MonkeyPatch, n: int) -> list[tuple[Path, int | N
 
 
 @pytest.mark.parametrize(("script", "n"), SCRIPTS.items())
-def test_valores_informados_chegam_a_etapa(script: str, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_valores_informados_chegam_a_etapa(
+    script: str, n: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     chamadas = _espiar(monkeypatch, n)
-    assert _carregar(script).main(["--config", "x.toml", "--semente", "7"]) == 0
-    assert chamadas == [(Path("x.toml"), 7)]
+    arquivo = copiar_config(tmp_path) / "teste.toml"
+    assert _carregar(script).main(["--config", str(arquivo), "--semente", "7"]) == 0
+    assert chamadas == [carregar_config(arquivo, semente=7)]
 
 
 @pytest.mark.parametrize(("script", "n"), SCRIPTS.items())
 def test_padroes_chegam_a_etapa(script: str, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
     chamadas = _espiar(monkeypatch, n)
+    monkeypatch.chdir(RAIZ)
     assert _carregar(script).main([]) == 0
-    assert chamadas == [(Path("config/padrao.toml"), None)]
+    assert chamadas == [carregar_config(RAIZ / "config" / "padrao.toml")]
 
 
 @pytest.mark.parametrize("script", SCRIPTS)

@@ -54,6 +54,10 @@ python scripts/01_gerar_dados.py --help
 pytest
 ```
 
+### Configuração (F0-02)
+
+Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemplo `config/teste.toml`, de volume reduzido) e o `referencia.toml` **da mesma pasta** (times, clássicos, campeonatos, horários e turnos fictícios). `--semente` sobrescreve `[geral].semente`. Configuração ausente ou inválida é recusada com mensagem em português e código de saída 3 (2 continua sendo uso incorreto ou etapa não implementada). Os valores de `[efeito]`, `[modelo]`, `[avaliacao]` e `[fator]` são **provisórios** até a issue F0-05.
+
 ## Roadmap
 
 Seis fases (F0 a F5) e 42 issues (41 no MVP, 1 fora dele), com prazo-alvo de 3 meses. Veja [`ROADMAP.md`](ROADMAP.md), o [plano de ação](docs/plano-de-acao.md), as [issues](../../issues) e os [milestones](../../milestones).

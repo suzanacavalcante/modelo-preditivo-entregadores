@@ -2,7 +2,7 @@
 
 Versão 1.0 | Autor: tech lead | Base: `visao.md`, `requisitos.md`, `backlog-inicial.md` (v0.5), `hld.md` (v0.2), `dados.md` (v0.3), ADR 0001 a 0014 (todos aprovados pelo usuário), `seguranca-privacidade.md`. Rastreabilidade completa em `das.md`.
 
-Este documento consolida os documentos de planejamento em **seis fases (F0 a F5)** e **42 issues** (41 no MVP e 1 fora do MVP), em fatias verticais pequenas e testáveis. Nenhuma história nova foi criada: cada issue aponta para histórias (US), requisitos, ADRs e tarefas de dados (D-xx) já aprovados. As 42 issues já foram **publicadas** no GitHub (#1 a #42, na ordem do plano; F0-01 é a #1) e o `README.md` e o `ROADMAP.md` estão na branch principal (seção 9). A F0-01 está em revisão no PR #43.
+Este documento consolida os documentos de planejamento em **seis fases (F0 a F5)** e **42 issues** (41 no MVP e 1 fora do MVP), em fatias verticais pequenas e testáveis. Nenhuma história nova foi criada: cada issue aponta para histórias (US), requisitos, ADRs e tarefas de dados (D-xx) já aprovados. As 42 issues já foram **publicadas** no GitHub (#1 a #42, na ordem do plano; F0-01 é a #1) e o `README.md` e o `ROADMAP.md` estão na branch principal (seção 9). A F0-01 foi concluída (PR #43 mergeado) e a F0-02 está em revisão no PR #44.
 
 ## 1. Divergências entre documentos e como foram resolvidas
 

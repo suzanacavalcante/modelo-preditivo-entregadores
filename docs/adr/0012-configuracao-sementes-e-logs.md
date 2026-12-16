@@ -21,3 +21,8 @@ Todos os parâmetros (volumes, pesos, queda máxima, ε, piso, bins, limiares) d
 ## Consequências
 Positivas: reprodutível, rastreável, revisável em diff; um componente pode mudar sem alterar os demais.
 Negativas: validação de config é código próprio a manter; `SeedSequence` torna a ligação "semente -> número" menos óbvia para leigos; mudar a ordem/nome das subsementes muda todos os dados (documentar como mudança incompatível).
+
+## Nota de implementação (F0-02, PR #44)
+- `hash_config` é o SHA-256 dos SHA-256 do arquivo principal e do `referencia.toml`, ignorando BOM e CRLF; comentários contam. A semente de `--semente` não entra no hash.
+- `nucleo/aleatorio.py` cria um `Generator` PCG64 explícito por nome de `NOMES`.
+- Os limites dos requisitos ficam em `[validacao]` e só são afrouxáveis com `permitir_limites_frouxos = true` (perfil de teste); sem a chave é `ErroConfig`.

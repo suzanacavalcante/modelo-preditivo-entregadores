@@ -1,6 +1,6 @@
 # Modelo preditivo de disponibilidade de entregadores em dia de jogo
 
-> **Status: planejamento concluído; F0-01 concluída (PR #43); F0-02 em revisão (PR #44).** O repositório tem a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação), o esqueleto instalável (pacote `propensao`, cinco scripts finos e testes) e, no PR #44, a configuração TOML validada e as sementes por componente. As etapas do pipeline ainda **não têm lógica** (terminam com código 2) e não existem resultados. Tudo o que está descrito como "será" é plano.
+> **Status: planejamento concluído; F0-01 e F0-02 concluídas (PRs #43 e #44); F0-03 em revisão.** O repositório tem a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação), o esqueleto instalável (pacote `propensao`, cinco scripts finos e testes) a configuração TOML validada, as sementes por componente e os logs padronizados. As etapas do pipeline ainda **não têm lógica** (terminam com código 2) e não existem resultados. Tudo o que está descrito como "será" é plano.
 
 ## O que é
 
@@ -57,6 +57,10 @@ pytest
 ### Configuração (F0-02)
 
 Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemplo `config/teste.toml`, de volume reduzido) e o `referencia.toml` **da mesma pasta** (times, clássicos, campeonatos, horários e turnos fictícios). `--semente` sobrescreve `[geral].semente`. Configuração ausente ou inválida é recusada com mensagem em português e código de saída 3 (2 continua sendo uso incorreto ou etapa não implementada). Os valores de `[efeito]`, `[avaliacao]` e `[fator]` são **provisórios** até a issue F0-05; a grade de `[modelo]` é provisória até a F3-01. `[validacao]` só pode afrouxar os limites dos requisitos com `permitir_limites_frouxos = true` (como no `teste.toml`); nesse caso a carga emite um aviso listando o que foi afrouxado. Sem a chave, a carga é recusada com código 3.
+
+### Logs e erros (F0-03)
+
+Cada execução de script grava `logs/etapa_NN_<carimbo>.log` na pasta atual e mostra o mesmo texto no console (stderr), em `chave=valor`: semente, hash da configuração, duração e código de saída. Tamanhos de tabelas e caminhos de saída serão registrados pelas etapas quando tiverem lógica. Os logs não trazem dados individuais nem caminhos absolutos ou nome de usuário (arquivos de fora da pasta aparecem como `<externo>/nome`). Códigos de saída: 0 sucesso, 1 erro inesperado, 2 uso incorreto ou etapa não implementada, 3 configuração inválida, 4 erro de geração, 5 erro de dados.
 
 ## Roadmap
 

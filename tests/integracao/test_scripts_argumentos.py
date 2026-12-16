@@ -11,6 +11,12 @@ from propensao.config import Config, carregar_config
 from tests.apoio_config import copiar_config
 from tests.conftest import RAIZ
 
+
+@pytest.fixture(autouse=True)
+def _logs_fora_do_repositorio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+
 SCRIPTS = {
     "01_gerar_dados": 1,
     "02_features": 2,
@@ -52,9 +58,9 @@ def test_valores_informados_chegam_a_etapa(
 
 
 @pytest.mark.parametrize(("script", "n"), SCRIPTS.items())
-def test_padroes_chegam_a_etapa(script: str, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_padroes_chegam_a_etapa(script: str, n: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     chamadas = _espiar(monkeypatch, n)
-    monkeypatch.chdir(RAIZ)
+    copiar_config(tmp_path)
     assert _carregar(script).main([]) == 0
     assert chamadas == [carregar_config(RAIZ / "config" / "padrao.toml")]
 

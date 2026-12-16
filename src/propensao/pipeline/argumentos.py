@@ -1,17 +1,23 @@
 """Linha de comando comum aos scripts: argumentos, carga da configuração e códigos de saída."""
 
 import argparse
-import sys
+import logging
 from collections.abc import Callable
 from pathlib import Path
 
 from propensao.config import Config, carregar_config
+from propensao.infra import logs
 from propensao.nucleo.aleatorio import SEMENTE_MAXIMA
-from propensao.nucleo.erros import ErroConfig
+from propensao.nucleo.erros import ErroConfig, ErroDados, ErroGeracao
 
 # O argparse já usa 2 para uso incorreto; a configuração inválida tem código próprio.
 CODIGO_NAO_IMPLEMENTADA = 2
 CODIGO_CONFIG_INVALIDA = 3
+CODIGO_ERRO_GERACAO = 4
+CODIGO_ERRO_DADOS = 5
+CODIGO_ERRO_INESPERADO = 1
+
+_log = logging.getLogger(__name__)
 
 
 def semente_valida(texto: str) -> int:
@@ -35,10 +41,13 @@ def semente_valida(texto: str) -> int:
     return valor
 
 
-def rodar_etapa(descricao: str | None, executar: Callable[[Config], int], argv: list[str] | None = None) -> int:
-    """Lê os argumentos, carrega a configuração e executa a etapa.
+def rodar_etapa(
+    etapa: int, descricao: str | None, executar: Callable[[Config], int], argv: list[str] | None = None
+) -> int:
+    """Lê os argumentos, carrega a configuração e executa a etapa, registrando tudo no log.
 
     Args:
+        etapa: número do script, usado no nome do arquivo de log.
         descricao: texto da ajuda do script.
         executar: função da etapa.
         argv: argumentos; None usa os do processo.
@@ -50,11 +59,39 @@ def rodar_etapa(descricao: str | None, executar: Callable[[Config], int], argv: 
     parser.add_argument("--config", type=Path, default=Path("config/padrao.toml"), help="arquivo TOML de configuração")
     parser.add_argument("--semente", type=semente_valida, default=None, help="semente-mãe (sobrescreve a do arquivo)")
     args = parser.parse_args(argv)
+    with logs.configurar(etapa):
+        cronometro = logs.Cronometro()
+        codigo = _executar(etapa, executar, args.config, args.semente)
+        duracao = f"{cronometro.segundos():.3f}"
+        logs.registrar(_log, "fim", etapa=f"{etapa:02d}", codigo=codigo, duracao_s=duracao)
+    return codigo
+
+
+def _executar(etapa: int, executar: Callable[[Config], int], caminho: Path, semente: int | None) -> int:
     try:
-        return executar(carregar_config(args.config, args.semente))
+        config = carregar_config(caminho, semente)
+        logs.registrar(
+            _log,
+            "inicio",
+            etapa=f"{etapa:02d}",
+            config=caminho,
+            semente=config.geral.semente,
+            hash_config=config.hash_config,
+        )
+        return executar(config)
     except ErroConfig as erro:
-        print(f"erro de configuração: {erro}", file=sys.stderr)
+        _log.error("erro de configuração: %s", erro)
         return CODIGO_CONFIG_INVALIDA
+    except ErroGeracao as erro:
+        _log.error("erro de geração: %s", erro)
+        return CODIGO_ERRO_GERACAO
+    except ErroDados as erro:
+        _log.error("erro de dados: %s", erro)
+        return CODIGO_ERRO_DADOS
     except NotImplementedError as erro:
-        print(f"erro: {erro}", file=sys.stderr)
+        _log.error("erro: %s", erro)
         return CODIGO_NAO_IMPLEMENTADA
+    except Exception:
+        # Última barreira: sem ela o Python imprimiria a pilha com caminhos absolutos.
+        _log.exception("erro inesperado")
+        return CODIGO_ERRO_INESPERADO

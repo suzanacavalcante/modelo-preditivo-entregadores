@@ -26,3 +26,11 @@ Negativas: validação de config é código próprio a manter; `SeedSequence` to
 - `hash_config` é o SHA-256 dos SHA-256 do arquivo principal e do `referencia.toml`, ignorando BOM e CRLF; comentários contam. A semente de `--semente` não entra no hash.
 - `nucleo/aleatorio.py` cria um `Generator` PCG64 explícito por nome de `NOMES`.
 - Os limites dos requisitos ficam em `[validacao]` e só são afrouxáveis com `permitir_limites_frouxos = true` (perfil de teste); sem a chave é `ErroConfig`.
+
+## Nota de implementação (F0-03)
+- `infra/logs.py`: uma linha por registro, `momento= nivel= origem=` seguidos de `evento=` e pares, ou de `mensagem="..."`. Os níveis são os do `logging` (`WARNING`, `ERROR`). Console é o stderr, com o mesmo texto do arquivo.
+- `rodar_etapa` liga o log antes de carregar a configuração (o aviso de limites frouxos entra no arquivo) e registra `inicio` (config, semente, hash) e `fim` (código, `duracao_s`). Tamanhos e caminhos de saída são registrados por cada etapa com `registrar_tabela` e `registrar_saida`. Erros de argumento (`argparse`) e `--help` não criam log.
+- Caminhos: relativos à pasta de execução, onde também fica `logs/`. Os de fora viram `<externo>/nome`, a pasta e o nome do usuário são ocultados. O saneamento é feito no formatador, para qualquer registro de `propensao`, e não cobre bibliotecas de terceiros nem `print`.
+- Dado individual: `registrar` só aceita valores simples e recusa as colunas por entregador ou observação (`CAMPOS_INDIVIDUAIS`). Texto livre não é inspecionado. De exceção inesperada vão só o tipo e a pilha (sem a mensagem, que pode trazer linhas de dados).
+- Se o arquivo não puder ser criado, a etapa segue só no console, com `WARNING`. O nome tem o carimbo até o segundo e ganha sufixo `_2`, `_3`... em vez de sobrescrever.
+- Carimbos existem só nos logs, que ficam fora do git, dos manifestos e de qualquer arquivo com hash conferido (RNF-01).

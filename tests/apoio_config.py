@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from tests.conftest import RAIZ
@@ -35,13 +36,20 @@ def definir(arquivo: Path, secao: str, chave: str, valor: str | None) -> None:
     arquivo.write_text(texto[: bloco.start()] + alterado + texto[bloco.end() :], encoding="utf-8")
 
 
-def rodar_script(script: str, *argumentos: str) -> subprocess.CompletedProcess[str]:
-    """Roda um script na raiz do projeto, com UTF-8 na escrita do filho e na leitura do pai."""
-    return subprocess.run(
-        [sys.executable, str(RAIZ / "scripts" / f"{script}.py"), *argumentos],
-        capture_output=True,
-        encoding="utf-8",
-        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-        check=False,
-        cwd=RAIZ,
-    )
+def rodar_script(script: str, *argumentos: str, pasta: Path | None = None) -> subprocess.CompletedProcess[str]:
+    """Roda um script com UTF-8 na escrita do filho e na leitura do pai.
+
+    Sem `pasta`, roda em uma cópia temporária do config/, para os logs não caírem no repositório.
+    """
+    with tempfile.TemporaryDirectory() as temporaria:
+        if pasta is None:
+            pasta = Path(temporaria)
+            copiar_config(pasta)
+        return subprocess.run(
+            [sys.executable, str(RAIZ / "scripts" / f"{script}.py"), *argumentos],
+            capture_output=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+            check=False,
+            cwd=pasta,
+        )

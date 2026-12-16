@@ -1,6 +1,6 @@
 # Roadmap
 
-Fonte: [`docs/plano-de-acao.md`](docs/plano-de-acao.md) (seções 2 a 6). Estado atual: **planejamento concluído; F0-01 concluída ([PR #43](https://github.com/suzanacavalcante/modelo-preditivo-entregadores/pull/43) mergeado); F0-02 em revisão ([PR #44](https://github.com/suzanacavalcante/modelo-preditivo-entregadores/pull/44)); demais issues não iniciadas**. Esforço estimado do MVP: 43,5 dias úteis em 41 issues (P = 0,5 dia, M = 1,5 dia), para um prazo-alvo de 3 meses; ordem de corte na seção 6 do plano.
+Fonte: [`docs/plano-de-acao.md`](docs/plano-de-acao.md) (seções 2 a 6). Estado atual: **planejamento concluído; F0-01 concluída ([PR #43](https://github.com/suzanacavalcante/modelo-preditivo-entregadores/pull/43) mergeado); F0-02 concluída ([PR #44](https://github.com/suzanacavalcante/modelo-preditivo-entregadores/pull/44) mergeado); F0-03 em revisão; demais issues não iniciadas**. Esforço estimado do MVP: 43,5 dias úteis em 41 issues (P = 0,5 dia, M = 1,5 dia), para um prazo-alvo de 3 meses; ordem de corte na seção 6 do plano.
 
 ## Fases e milestones
 

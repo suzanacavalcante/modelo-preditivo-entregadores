@@ -328,7 +328,7 @@ def test_pilha_saneada_e_pacotes_identificados() -> None:
 @pytest.mark.parametrize(
     "chave", ["idEntregador", "IdEntregador", "identregador", "idsEntregadores", "idTime", "timeId", "id_do_entregador"]
 )
-def test_identificador_em_camel_case_e_recusado(chave: str) -> None:
+def test_identificador_com_outra_grafia_e_recusado(chave: str) -> None:
     with pytest.raises(ValueError, match="individual"):
         logs.registrar(_log, "x", **{chave: 1})
 

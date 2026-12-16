@@ -39,7 +39,7 @@ def test_inteiro_em_campo_float_vira_float(pasta: Path) -> None:
 
 def test_erro_do_arquivo_principal_cita_o_caminho(pasta: Path) -> None:
     definir(pasta / "padrao.toml", "fator", "piso", "2")
-    assert _erro(pasta).startswith(f"{pasta / 'padrao.toml'}: ")
+    assert _erro(pasta).startswith(f"{(pasta / 'padrao.toml').as_posix()}: ")
 
 
 def test_taxa_base_somando_exatamente_um_e_aceita(pasta: Path) -> None:
@@ -226,7 +226,7 @@ def test_so_o_perfil_de_teste_permite_limites_frouxos() -> None:
 def test_limite_afrouxado_sem_a_chave_e_recusado(pasta: Path, chave: str, valor: int, requisito: int) -> None:
     definir(pasta / "padrao.toml", "validacao", chave, str(valor))
     mensagem = _erro(pasta)
-    assert mensagem.startswith(f"{pasta / 'padrao.toml'}: [validacao] afrouxa os limites dos requisitos (")
+    assert mensagem.startswith(f"{(pasta / 'padrao.toml').as_posix()}: [validacao] afrouxa os limites dos requisitos (")
     assert f"({chave} = {valor} (requisito: {requisito}))" in mensagem
     assert "só é aceito com permitir_limites_frouxos = true" in mensagem
 

@@ -1,0 +1,119 @@
+# Tabelas de referência fictícias (docs/dados.md, seção 8), lidas por padrao.toml e teste.toml.
+# Nomes de clubes são usados apenas como rótulos; os pesos são inventados e não medem torcida real.
+# A ordem e os ids fazem parte dos dados: reordenar ou mudar pesos altera tudo o que é gerado.
+
+# Pesos relativos. Somam 255 para a cota ideal com 300 entregadores (255 com time) ficar legível.
+times = [
+    { time_id = 1, nome = "Flamengo", peso = 40 },
+    { time_id = 2, nome = "Corinthians", peso = 34 },
+    { time_id = 3, nome = "São Paulo", peso = 26 },
+    { time_id = 4, nome = "Palmeiras", peso = 22 },
+    { time_id = 5, nome = "Vasco", peso = 16 },
+    { time_id = 6, nome = "Fluminense", peso = 14 },
+    { time_id = 7, nome = "Cruzeiro", peso = 13 },
+    { time_id = 8, nome = "Grêmio", peso = 12 },
+    { time_id = 9, nome = "Atlético-MG", peso = 11 },
+    { time_id = 10, nome = "Internacional", peso = 10 },
+    { time_id = 11, nome = "Santos", peso = 9 },
+    { time_id = 12, nome = "Botafogo", peso = 8 },
+    { time_id = 13, nome = "Bahia", peso = 7 },
+    { time_id = 14, nome = "Vitória", peso = 6 },
+    { time_id = 15, nome = "Sport", peso = 5 },
+    { time_id = 16, nome = "Fortaleza", peso = 5 },
+    { time_id = 17, nome = "Ceará", peso = 5 },
+    { time_id = 18, nome = "Athletico-PR", peso = 4 },
+    { time_id = 19, nome = "Coritiba", peso = 4 },
+    { time_id = 20, nome = "Goiás", peso = 4 },
+]
+
+# Pares de time_id.
+classicos = [
+    { times = [1, 2] },
+    { times = [1, 6] },
+    { times = [1, 5] },
+    { times = [1, 12] },
+    { times = [5, 6] },
+    { times = [2, 3] },
+    { times = [2, 4] },
+    { times = [3, 4] },
+    { times = [2, 11] },
+    { times = [7, 9] },
+    { times = [8, 10] },
+    { times = [13, 14] },
+    { times = [16, 17] },
+    { times = [18, 19] },
+]
+
+turnos = [
+    { nome = "almoco", peso = 0.20, horas = [11, 12, 13, 14] },
+    { nome = "jantar", peso = 0.25, horas = [18, 19, 20, 21, 22] },
+    { nome = "noite", peso = 0.15, horas = [20, 21, 22, 23, 0, 1] },
+    { nome = "integral", peso = 0.40, horas = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] },
+]
+
+[[campeonatos]]
+nome = "brasileirao"
+peso = 0.55
+fases = [
+    { nome = "rodada", peso = 1.0, importancia_base = 0.30 },
+]
+
+[[campeonatos]]
+nome = "copa_do_brasil"
+peso = 0.20
+fases = [
+    { nome = "oitavas", peso = 0.40, importancia_base = 0.50 },
+    { nome = "quartas", peso = 0.30, importancia_base = 0.65 },
+    { nome = "semifinal", peso = 0.20, importancia_base = 0.80 },
+    { nome = "final", peso = 0.10, importancia_base = 0.85 },
+]
+
+[[campeonatos]]
+nome = "libertadores"
+peso = 0.25
+fases = [
+    { nome = "grupos", peso = 0.50, importancia_base = 0.45 },
+    { nome = "oitavas", peso = 0.25, importancia_base = 0.60 },
+    { nome = "quartas", peso = 0.15, importancia_base = 0.70 },
+    { nome = "semifinal", peso = 0.07, importancia_base = 0.80 },
+    { nome = "final", peso = 0.03, importancia_base = 0.85 },
+]
+
+# Dias: 0 = segunda ... 6 = domingo.
+
+[[slots]]
+campeonato = "brasileirao"
+peso_grupo = 0.7
+dias = [5, 6]
+horarios = [
+    { hora = "16:00", peso = 0.3 },
+    { hora = "18:30", peso = 0.4 },
+    { hora = "21:00", peso = 0.3 },
+]
+
+[[slots]]
+campeonato = "brasileirao"
+peso_grupo = 0.3
+dias = [2]
+horarios = [
+    { hora = "19:00", peso = 0.4 },
+    { hora = "21:30", peso = 0.6 },
+]
+
+[[slots]]
+campeonato = "copa_do_brasil"
+peso_grupo = 1.0
+dias = [1, 2, 3]
+horarios = [
+    { hora = "19:00", peso = 0.4 },
+    { hora = "21:30", peso = 0.6 },
+]
+
+[[slots]]
+campeonato = "libertadores"
+peso_grupo = 1.0
+dias = [1, 2, 3]
+horarios = [
+    { hora = "19:00", peso = 0.4 },
+    { hora = "21:30", peso = 0.6 },
+]

@@ -22,3 +22,13 @@ def test_rejeita_fora_da_faixa(texto: str) -> None:
 def test_rejeita_formas_nao_canonicas(texto: str) -> None:
     with pytest.raises(argparse.ArgumentTypeError, match="inteiro"):
         semente_valida(texto)
+
+
+def test_semente_com_milhares_de_digitos() -> None:
+    with pytest.raises(argparse.ArgumentTypeError, match="^semente deve estar entre 0 e 4294967295$"):
+        semente_valida("9" * 5000)
+
+
+@pytest.mark.parametrize(("texto", "esperado"), [("0" * 5000, 0), ("0" * 5000 + "7", 7), ("04294967295", 4294967295)])
+def test_zeros_a_esquerda_nao_contam_como_digitos(texto: str, esperado: int) -> None:
+    assert semente_valida(texto) == esperado

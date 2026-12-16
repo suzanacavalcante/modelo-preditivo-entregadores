@@ -57,7 +57,9 @@ modelo_preditivo/
   scripts/           01_gerar_dados.py ... 05_fator_propensao.py   (finos)
   src/propensao/
     config.py                carrega TOML -> dataclasses imutáveis; valida
-    nucleo/                  tempo.py (hora, sobreposição), aleatorio.py (SeedSequence), esquema.py (contrato de dados, whitelist de features), erros.py
+    config_secoes.py         seções do arquivo principal e limites por campo
+    config_referencia.py     validação de referencia.toml
+    nucleo/                  tempo.py (hora, sobreposição), aleatorio.py (SeedSequence), esquema.py (contrato de dados, whitelist de features), erros.py, validacao.py (conversão tipada de tabelas)
     entregadores/            geracao.py, cotas.py (maior resto)                     [RF-01, RF-02]
     jogos/                   calendario.py, importancia.py, janelas.py              [RF-03, RN-11]
     observacoes/             contexto.py, efeito.py, aceite.py, gerador.py          [RF-04, RF-05, RF-08, RN-*]
@@ -65,7 +67,7 @@ modelo_preditivo/
                              avaliacao/ (metricas.py, bootstrap.py, calibracao.py, direcao.py, segmentos.py)
     fator/                   regras.py, fator.py                                    [RF-20..24, RN-10, RN-12..14]
     infra/                   csvio.py, hashing.py, logs.py, artefatos.py, graficos.py
-    pipeline/                etapa_01.py ... etapa_05.py
+    pipeline/                etapa_01.py ... etapa_05.py, argumentos.py (linha de comando comum e códigos de saída)
   tests/                     unit/, dados/, modelo/, antivazamento/, reprodutibilidade/, integracao/, aceitacao/
   tools/                     ci_local.py (um comando de qualidade)
   docs/

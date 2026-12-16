@@ -1,6 +1,6 @@
 # Matriz de rastreabilidade (DAS)
 
-Versão 1.0 | Autor: tech lead | Liga **requisito -> ADR -> componente (módulo) -> issue -> teste**. Fontes: `requisitos.md` v0.5, `hld.md` v0.2 (seções 3, 8 e 14), `dados.md` v0.3, `plano-de-acao.md`. Os nomes de testes são **previstos**, exceto os da F0-01 (esqueleto, PR #43), que já existem e estão marcados como "existe" nas linhas de RF-26, RNF-04, RNF-10 e RNF-12; a coluna indica a categoria em `tests/` (HLD seção 8) e o que a verificação prova. Lacunas estão marcadas em **LACUNA** e resumidas na seção 5.
+Versão 1.0 | Autor: tech lead | Liga **requisito -> ADR -> componente (módulo) -> issue -> teste**. Fontes: `requisitos.md` v0.5, `hld.md` v0.2 (seções 3, 8 e 14), `dados.md` v0.3, `plano-de-acao.md`. Os nomes de testes são **previstos**, exceto os da F0-01 (esqueleto, PR #43) e da F0-02 (configuração e sementes, PR #44), que já existem e estão marcados como "existe" nas linhas de RF-02, RF-06, RF-26, RNF-01, RNF-04, RNF-10, RNF-11 e RNF-12; a coluna indica a categoria em `tests/` (HLD seção 8) e o que a verificação prova. Lacunas estão marcadas em **LACUNA** e resumidas na seção 5.
 
 Convenções: "unit" = `tests/unit/`; "dados" = `tests/dados/`; "modelo" = `tests/modelo/`; "antivazamento" = `tests/antivazamento/`; "repro" = `tests/reprodutibilidade/`; "integração" = `tests/integracao/`; "aceitação" = `tests/aceitacao/` (marcador `lento`, execução manual por fase); "CI" = `tools/ci_local.py`.
 
@@ -9,11 +9,11 @@ Convenções: "unit" = `tests/unit/`; "dados" = `tests/dados/`; "modelo" = `test
 | Req. | ADR | Componente / módulo | Issues | Teste (categoria: o que prova) |
 |---|---|---|---|---|
 | RF-01 | 0012 | `entregadores/geracao.py` | F1-02 | unit: contagem 300, campos e domínios; dados: INV-01 e INV-12 |
-| RF-02 | 0012 | `entregadores/cotas.py` | F1-02 | unit (parametrizado): cota = ideal +/- 1 e sem time = 15% +/- 1 com pesos dados; dados: INV-02 |
+| RF-02 | 0012 | `entregadores/cotas.py` | F1-02 | unit (parametrizado): cota = ideal +/- 1 e sem time = 15% +/- 1 com pesos dados; dados: INV-02. Existe (F0-02), só a validação da referência (20 times com ids em ordem, somas de pesos): `tests/unit/test_config_referencia.py`, `test_config_robustez.py`; cotas previstas |
 | RF-03 | 0012 | `jogos/calendario.py`, `jogos/importancia.py` | F1-03 | unit e dados: contagem, campos, mandante != visitante, sem sobreposição, clássico > comum (INV-03 a INV-05) |
 | RF-04 | n/a | `observacoes/contexto.py` | F1-05 | unit: demanda média nos picos > fora; dados: grade contínua (INV-06) |
 | RF-05 | 0012, 0014, 0002 | `observacoes/efeito.py`, `aceite.py`, `gerador.py` | F1-06, F1-07, F1-08 | unit: um teste por regra (RN-01 a RN-09, RN-11); dados: INV-07 a INV-10, INV-13; estatístico: proporção protegida ~35% |
-| RF-06 | 0012, 0001 | `nucleo/aleatorio.py`, `infra/csvio.py`, `infra/hashing.py` | F0-02, F1-09 | repro: duas execuções, hash idêntico dos CSV; unit: ordem de `NOMES` congelada |
+| RF-06 | 0012, 0001 | `nucleo/aleatorio.py`, `infra/csvio.py`, `infra/hashing.py` | F0-02, F1-09 | repro: duas execuções, hash idêntico dos CSV; unit: ordem de `NOMES` congelada. Existe (F0-02): `tests/unit/test_aleatorio.py` (ordem de `NOMES` congelada, mesma semente gera os mesmos `Generator`s); hash dos CSV previsto |
 | RF-07 | 0001, 0014 | `nucleo/esquema.py` (dicionário), `infra/csvio.py`, `config/referencia.toml` | F1-01, F1-09, F1-11, F2-02, F3-07 | dados: dicionário cobre 100% das colunas; antivazamento: 02 e 03 rodam sem `verdade_latente.csv` e nunca o abrem |
 | RF-08 | 0003 | `observacoes/gerador.py` (`escala = 0`), `pipeline/etapa_01` | F1-10 | dados: \|diferença da disponibilidade\| < ε_ruido em horas de jogo vs. equivalentes; SHA-256 igual das 4 tabelas de referência |
 | RF-09 | 0003 | `infra/graficos.py`, agregações em `observacoes` ou `pipeline` | F1-12 | smoke: PNG criados; **LACUNA parcial**: "mostra a queda esperada" é inspeção visual (checklist RNF-15); o alerta numérico de queda em `dados.md` seção 9 cobre a parte automatizável (F1-11) |
@@ -45,7 +45,7 @@ RF-14 não existe (ID não reutilizado).
 
 | Req. | ADR | Componente / módulo | Issues | Teste (categoria: o que prova) |
 |---|---|---|---|---|
-| RNF-01 | 0001, 0012 | `nucleo/aleatorio.py`, `infra/hashing.py`, `treino.py` (`random_state`, thread único) | F0-02, F1-09, F3-01 | repro: dois runs, hash idêntico dos CSV e métricas a 1e-9 (mesmo SO) |
+| RNF-01 | 0001, 0012 | `nucleo/aleatorio.py`, `infra/hashing.py`, `treino.py` (`random_state`, thread único) | F0-02, F1-09, F3-01 | repro: dois runs, hash idêntico dos CSV e métricas a 1e-9 (mesmo SO). Existe (F0-02): `tests/unit/test_aleatorio.py` (sementes) e `test_config.py` (`hash_config` estável e sensível a `referencia.toml`); hash dos CSV e métricas previstos |
 | RNF-02 | 0001 (gatilho Parquet) | `pipeline/`, `observacoes/gerador.py` | F1-08, F1-09, F5-01 | aceitação: cronometragem no log (geração <= 2 min, pipeline <= 10 min por semente); **LACUNA**: não roda na CI (volume real), só manual por fase |
 | RNF-03 | 0011 | `tools/ci_local.py` | F0-04 | CI: comando único e job único; prova com teste vermelho de propósito; cobertura >= 80% |
 | RNF-04 | 0011, 0009 | `tests/` (todas as categorias) | F0-01, F1-11, F5-01 | integração < 60 s; suíte no DoD. Existe (F0-01): as 7 categorias de `tests/` e `tests/unit/test_estrutura_testes.py`; o tempo < 60 s ainda não se aplica (etapas sem lógica) |
@@ -55,7 +55,7 @@ RF-14 não existe (ID não reutilizado).
 | RNF-08 | 0001 | `tools/ci_local.py` (privacidade), `nucleo/esquema.py` | F0-04, F1-11, F5-02 | CI: coluna ou arquivo fora do esquema falha; **LACUNA parcial**: ausência de dado pessoal em docs é revisão manual (DoD item 7) |
 | RNF-09 | 0011 | ruff (regras `D`), README, ADRs | F0-04, F5-04 | CI: docstring em função pública; **LACUNA parcial**: checklist de README e de ADRs é manual |
 | RNF-10 | 0004, 0010, 0011 | `pyproject.toml`, `requirements.txt`, CI | F0-01, F0-04, F5-01 | Existe (F0-01): `tests/unit/test_empacotamento.py` (`requires-python`, dependências e extra `dev` do `pyproject.toml`, `requirements.txt` só com `==`, cobertura das dependências de execução; instalação manual verificada no Windows). Previsto: CI: suíte verde em Ubuntu; **LACUNA**: sem Windows na CI (dívida aceita) e `pip-audit` manual por fase |
-| RNF-11 | 0012, 0011 | `config.py`, `tools/ci_local.py` (tamanho de módulo) | F0-02, F0-04 | CI: módulos <= ~300 linhas; **LACUNA parcial**: "sem número mágico" é revisão (checklist) |
+| RNF-11 | 0012, 0011 | `config.py`, `tools/ci_local.py` (tamanho de módulo) | F0-02, F0-04 | CI: módulos <= ~300 linhas; **LACUNA parcial**: "sem número mágico" é revisão (checklist). Existe (F0-02): parâmetros em TOML validado (`tests/unit/test_config*.py`); o limite de linhas por módulo é previsto (F0-04) |
 | RNF-12 | 0010 | `pyproject.toml` | F0-01, F5-04 | **LACUNA**: revisão da lista de dependências (manual); a lista de execução e do extra `dev` é fixada por `tests/unit/test_empacotamento.py` (F0-01), mas a licença de cada pacote segue sem verificação automática |
 | RNF-13 | 0001 | `nucleo/esquema.py` (dicionário), mensagens em `config.py` e `erros.py` | F1-01, F5-04 | dados: colunas em português sem acento; **LACUNA parcial**: mensagens em português só por revisão |
 | RNF-14 | 0012 | `infra/logs.py`, manifesto | F0-03, F1-09 | integração: log inspecionado (semente, tamanhos, tempo, caminhos) |

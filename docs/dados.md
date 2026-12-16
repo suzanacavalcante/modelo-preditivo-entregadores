@@ -272,7 +272,7 @@ Tudo configurável (RNF-11); chaves em `config/padrao.toml` (nome da seção ent
 | `[geral].n_dias` | 180 (válido 150..180) | |
 | `[entregadores].n` | 300 | |
 | Turnos (conjunto de horas do dia dentro do turno) | `almoco` {11,12,13,14}; `jantar` {18..22}; `noite` {20,21,22,23,0,1}; `integral` {11..22} [A] | Hora 0 e 1 da `noite` pertencem ao turno qualquer que seja o dia (sem "dia de trabalho") |
-| `[entregadores].pesos_turno` | almoco 0,20; jantar 0,25; noite 0,15; integral 0,40 [A] | Alocação por cotas: 60/75/45/120 com N = 300 |
+| `turnos[].peso` em `referencia.toml` | almoco 0,20; jantar 0,25; noite 0,15; integral 0,40 [A] | Alocação por cotas: 60/75/45/120 com N = 300 |
 | Dias de folga | **Não modelados** | Simplificação declarada; dívida (seção 13) |
 
 Sementes (ADR 0012): lista `NOMES` existente; este documento usa `entregadores`, `jogos`, `contexto`, `observacoes`, `controle_negativo`. A ordem de consumo dentro de cada componente está **congelada** (mudar = mudança incompatível de dados, registrar):
@@ -400,11 +400,11 @@ Tamanho: 13 features + 8 colunas de metadado/alvo; ~110 bytes por linha (estimat
 | Pares de clássicos (por `time_id`) | `[[classicos]]` | Qualquer par; configurável; validação: ids existentes, sem repetição, sem par consigo mesmo |
 | Campeonatos, fases, pesos, base | `[[campeonatos]]` | Seção 5.3; validação: soma dos pesos de fase = 1; base em [0, 0,85] |
 | Slots de horário | `[[slots]]` | Seção 5.3; validação: horário e duração máxima terminam no mesmo dia |
-| Pesos de turno e conjuntos de horas | `[turnos]` | Soma dos pesos = 1 |
+| Pesos de turno e conjuntos de horas | `[[turnos]]` | Soma dos pesos = 1 |
 
 - **Idempotência:** carregar a referência não tem efeito colateral; mesma referência + semente + configuração = mesmos CSV (hash).
 - **Validação:** na carga da configuração (domínios, somas, ids); erros em português, que impedem o início da etapa 01.
-- **Como expandir:** adicionar time = nova linha com id **no fim** (ids existentes e ordem imutáveis); mudar peso/ordem altera todos os dados e exige registrar mudança incompatível (como `NOMES` de sementes, ADR 0012).
+- **Como mudar:** são exatamente 20 times, com ids 1..20 em ordem (RF-02; o validador recusa outra quantidade). Trocar nome, peso ou ordem altera todos os dados e exige registrar mudança incompatível (como `NOMES` de sementes, ADR 0012).
 - **Dados originais e licenciamento:** todo conteúdo é original do projeto (valores [A] meus); os nomes de clubes são marcas de terceiros usadas só descritivamente como rótulos, em projeto sem fins comerciais; **não verifiquei juridicamente** (seção 17).
 
 ## 9. Qualidade e validação de dados
@@ -457,9 +457,9 @@ Duas camadas: (1) **validadores de produção** em `nucleo/esquema.py` + `pipeli
 | Simulação por hora (4.320 passos x 300) | ~0,4 s (somente cálculo, sem E/S) | [P], protótipo em Python 3.10 |
 | Escrita CSV + hash (todas as tabelas) | segundos a dezenas de segundos | [A], a medir (RA-04) |
 | 01 completa (real + CN + inspeção) | bem abaixo do limite de 2 min do RNF-02, **a medir** | [A] |
-| Perfil `teste.toml` (sugerido) | 60 entregadores, 30 dias, 40 jogos, `descanso_min_horas = 24`, `min_jogos_teste_erro = 3`; ~43.200 linhas de observação | [A], atende RNF-04 (< 60 s) |
+| Perfil `teste.toml` (implementado na F0-02) | 60 entregadores, 30 dias, 40 jogos, `descanso_min_horas = 24`, `min_jogos_teste_erro = 3`; ~43.200 linhas de observação | [A], atende RNF-04 (< 60 s) |
 
-**Formato/particionamento:** um CSV por tabela; features particionadas por split; sem Parquet (ADR 0001; gatilho RA-04). Consequência de `teste.toml`: algumas regras numéricas de qualidade dependem de parâmetros de configuração (`[validacao]`), nunca de constantes no código.
+**Formato/particionamento:** um CSV por tabela; features particionadas por split; sem Parquet (ADR 0001; gatilho RA-04). Consequência de `teste.toml`: algumas regras numéricas de qualidade dependem de parâmetros de configuração (`[validacao]`), nunca de constantes no código. Chaves: `n_dias_min`, `n_dias_max`, `n_jogos_min`, `n_jogos_max`, `min_jogos_teste_erro`, `min_jogos_teste_alerta` e `permitir_limites_frouxos`. Os valores dos requisitos são 150, 180, 250, 350, 30 e 50; afrouxá-los exige `permitir_limites_frouxos = true` (só perfil de teste, que não serve para avaliar resultados).
 
 ## 11. Manifesto, hashes e reprodutibilidade
 

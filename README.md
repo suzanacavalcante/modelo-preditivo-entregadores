@@ -1,6 +1,6 @@
 # Modelo preditivo de disponibilidade de entregadores em dia de jogo
 
-> **Status: planejamento concluído; esqueleto do projeto em revisão (issue F0-01, PR #43).** O repositório tem a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação) e, no PR #43, o esqueleto instalável: pacote `propensao`, cinco scripts finos e a suíte de testes inicial. As etapas do pipeline ainda **não têm lógica** (terminam com código 2) e não existem resultados. Tudo o que está descrito como "será" é plano.
+> **Status: planejamento concluído; F0-01 concluída (PR #43); F0-02 em revisão (PR #44).** O repositório tem a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação), o esqueleto instalável (pacote `propensao`, cinco scripts finos e testes) e, no PR #44, a configuração TOML validada e as sementes por componente. As etapas do pipeline ainda **não têm lógica** (terminam com código 2) e não existem resultados. Tudo o que está descrito como "será" é plano.
 
 ## O que é
 
@@ -38,7 +38,7 @@ As entradas, saídas e requisitos de cada script estão em [`docs/hld.md`](docs/
 
 ## Como será executado (quando existir)
 
-A execução do pipeline ainda **não é possível**: só o esqueleto do projeto está instalável (seção "Instalação do esqueleto" abaixo). O plano completo é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). O roteiro completo de execução (01 a 05 e o comando de qualidade) será publicado e verificado na issue F5-01; por ora, só a instalação do esqueleto abaixo é suportada.
+A execução do pipeline ainda **não é possível**: há apenas o esqueleto instalável (seção "Instalação do esqueleto" abaixo) e a validação da configuração (seção "Configuração"). O plano completo é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). O roteiro completo de execução (01 a 05 e o comando de qualidade) será publicado e verificado na issue F5-01; por ora, só a instalação do esqueleto e a validação da configuração, descritas abaixo, são suportadas.
 
 ### Instalação do esqueleto (F0-01)
 
@@ -53,6 +53,10 @@ pip install -e .[dev]
 python scripts/01_gerar_dados.py --help
 pytest
 ```
+
+### Configuração (F0-02)
+
+Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemplo `config/teste.toml`, de volume reduzido) e o `referencia.toml` **da mesma pasta** (times, clássicos, campeonatos, horários e turnos fictícios). `--semente` sobrescreve `[geral].semente`. Configuração ausente ou inválida é recusada com mensagem em português e código de saída 3 (2 continua sendo uso incorreto ou etapa não implementada). Os valores de `[efeito]`, `[avaliacao]` e `[fator]` são **provisórios** até a issue F0-05; a grade de `[modelo]` é provisória até a F3-01. `[validacao]` só pode afrouxar os limites dos requisitos com `permitir_limites_frouxos = true` (como no `teste.toml`); nesse caso a carga emite um aviso listando o que foi afrouxado. Sem a chave, a carga é recusada com código 3.
 
 ## Roadmap
 

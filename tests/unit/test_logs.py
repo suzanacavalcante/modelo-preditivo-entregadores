@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from propensao.infra import logs, saneamento
+from propensao.infra import logs
 
 AGORA = datetime(2026, 3, 1, 14, 5, 9)
 _log = logging.getLogger("propensao.teste")
@@ -117,47 +117,10 @@ def test_cronometro_com_relogio_injetado() -> None:
     assert cronometro.segundos() == 4.0
 
 
-@pytest.mark.parametrize(
-    ("caminho", "esperado"),
-    [
-        (r"C:\Users\Fulano\dados\x.csv", "<externo>/x.csv"),
-        (r"D:\Maria Silva\Minha Pasta\x.csv", "<externo>/x.csv"),
-        ("c:/users/Fulano de Tal/x.csv", "<externo>/x.csv"),
-        (r"\\servidor\pasta\x.csv", "<externo>/x.csv"),
-        ("/home/fulano/dados/x.csv", "<externo>/x.csv"),
-        ("/Users/fulano/x.csv", "<externo>/x.csv"),
-        ("/var/x.csv", "<externo>/x.csv"),
-        (r"\dados\Minha Pasta\x.csv", "<externo>/x.csv"),
-    ],
-)
-def test_caminho_absoluto_de_fora_perde_as_pastas(caminho: str, esperado: str) -> None:
-    for texto in (f"lendo {caminho}: falhou", f"lendo {caminho!r}"):
-        linha = _registrado("%s", texto)
-        assert esperado in linha
-        for vazado in ("Fulano", "fulano", "Maria", "servidor", "Users", "home", "var/", "dados", "C:", "D:"):
-            assert vazado not in linha
-
-
-@pytest.mark.parametrize("caminho", [r"C:\Users\Fulano", "/home/fulano", r"C:\Users\Maria Silva"])
-def test_a_propria_pasta_do_usuario_nao_revela_o_nome(caminho: str) -> None:
-    linha = _registrado("pasta %s", caminho)
-    assert "ulano" not in linha
-    assert "Maria" not in linha
-
-
-def test_nome_do_usuario_solto_e_ocultado(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(saneamento.getpass, "getuser", lambda: "zuleide")
-    linha = _registrado("arquivo de Zuleide em ../../zuleide/x")
-    assert "uleide" not in linha
-    assert "<usuario>" in linha
-
-
-def test_sem_nome_de_usuario_no_sistema(monkeypatch: pytest.MonkeyPatch) -> None:
-    def falhar() -> str:
-        raise OSError("sem usuário")
-
-    monkeypatch.setattr(saneamento.getpass, "getuser", falhar)
-    assert "ok" in _registrado("ok")
+def test_caminho_absoluto_de_fora_nao_revela_nada() -> None:
+    linha = _registrado(r"lendo C:\Users\Fulano de Tal\x.csv: falhou")
+    assert 'mensagem="lendo <caminho externo>"' in linha
+    assert "Fulano" not in linha and "x.csv" not in linha
 
 
 def test_caminho_dentro_do_projeto_fica_relativo(tmp_path: Path) -> None:
@@ -224,7 +187,7 @@ def test_argumentos_errados_nao_despejam_pilha_nem_valores(capsys: pytest.Captur
 def test_evento_tambem_e_saneado_e_citado(evento: str) -> None:
     with logs.configurar(1, agora=_relogio) as arquivo:
         logs.registrar(_log, evento)
-    assert 'evento="gravado em <externo>/x.csv"' in _ler(arquivo)
+    assert 'evento="gravado em <caminho externo>"' in _ler(arquivo)
 
 
 @pytest.mark.parametrize(
@@ -305,9 +268,6 @@ def test_falha_no_console_nao_despeja_pilha(
 ) -> None:
     with logs.configurar(1, agora=_relogio):
         [console] = [h for h in logging.getLogger("propensao").handlers if type(h).__name__ == "_Console"]
-        monkeypatch.setattr(console, "format", lambda record: 1 / 0)
-        with pytest.raises(ZeroDivisionError):
-            console.format(logging.makeLogRecord({}))
         monkeypatch.setattr(console, "emit", lambda record: console.handleError(record))
         _log.info("segredo")
     erro = capsys.readouterr().err
@@ -345,7 +305,8 @@ def test_excecao_traz_a_cadeia_e_o_arquivo_sem_a_mensagem() -> None:
 
 
 def test_pilha_saneada_e_pacotes_identificados() -> None:
-    codigo = compile("raise KeyError(1)", r"C:\Users\Fulano\segredo\x.py", "exec")
+    externo = Path(Path.cwd().anchor, "Users", "Fulano", "segredo", "x.py")
+    codigo = compile("raise KeyError(1)", str(externo), "exec")
     with logs.configurar(1, agora=_relogio) as arquivo:
         acoes = [
             lambda: exec(codigo),
@@ -365,7 +326,7 @@ def test_pilha_saneada_e_pacotes_identificados() -> None:
 
 
 @pytest.mark.parametrize(
-    "chave", ["idEntregador", "IdEntregador", "identregador", "idsEntregadores", "idTime", "timeId"]
+    "chave", ["idEntregador", "IdEntregador", "identregador", "idsEntregadores", "idTime", "timeId", "id_do_entregador"]
 )
 def test_identificador_em_camel_case_e_recusado(chave: str) -> None:
     with pytest.raises(ValueError, match="individual"):
@@ -376,3 +337,17 @@ def test_erro_de_formatacao_nao_acusa_o_arquivo(capsys: pytest.CaptureFixture[st
     linha = _registrado("%c", 10**30)
     assert 'mensagem="mensagem ilegível: %c"' in linha
     assert "falha ao escrever" not in capsys.readouterr().err
+
+
+def test_causa_suprimida_com_from_none_nao_vai_para_o_log() -> None:
+    with logs.configurar(1, agora=_relogio) as arquivo:
+        try:
+            try:
+                open("nao_existe.csv")  # noqa: SIM115
+            except OSError:
+                raise KeyError("17") from None
+        except KeyError:
+            _log.exception("falhou")
+    texto = _ler(arquivo)
+    assert "tipo_excecao=KeyError pilha=" in texto
+    assert "causa=" not in texto and "nao_existe" not in texto

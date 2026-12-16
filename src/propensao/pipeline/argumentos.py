@@ -61,6 +61,9 @@ def rodar_etapa(
     parser.add_argument("--config", type=Path, default=Path("config/padrao.toml"), help="arquivo TOML de configuração")
     parser.add_argument("--semente", type=semente_valida, default=None, help="semente-mãe (sobrescreve a do arquivo)")
     args = parser.parse_args(argv)
+    # Relativo com ".." pode passar por pastas pessoais; absoluto, a pasta vira base conhecida do log.
+    if ".." in args.config.parts:
+        args.config = args.config.absolute()
     with logs.configurar(etapa, pastas_da_config=[args.config.parent]):
         cronometro = logs.Cronometro()
         codigo = _executar(etapa, executar, args.config, args.semente)

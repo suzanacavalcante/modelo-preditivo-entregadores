@@ -155,3 +155,16 @@ def test_config_externa_com_espacos_nao_vaza_pastas(
     texto = _log_da_etapa(dentro)
     assert "arquivo de configuração não encontrado: <externo>/nao_existe.toml" in texto
     assert "coisas" not in texto and "Projetos" not in texto
+
+
+def test_config_relativa_com_pontos_nao_vaza_pastas(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    copiar_config(tmp_path / "Maria Souza")
+    dentro = tmp_path / "projeto"
+    dentro.mkdir()
+    monkeypatch.chdir(dentro)
+    assert _rodar(_exemplo, "--config", "../Maria Souza/config/teste.toml") == 0
+    assert _rodar(_exemplo, "--config", "../Maria Souza/config/nao_existe.toml") == 3
+    texto = "".join(a.read_text(encoding="utf-8") for a in (dentro / "logs").glob("*.log"))
+    assert "config=<externo>/teste.toml" in texto
+    assert "não encontrado: <externo>/nao_existe.toml" in texto
+    assert "Maria" not in texto

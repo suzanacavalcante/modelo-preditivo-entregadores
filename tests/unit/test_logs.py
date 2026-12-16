@@ -362,3 +362,17 @@ def test_pilha_saneada_e_pacotes_identificados() -> None:
     assert "Fulano" not in texto and "segredo" not in texto
     assert "propensao/infra/logs.py:" in texto
     assert str(Path(__file__).parents[2]) not in texto
+
+
+@pytest.mark.parametrize(
+    "chave", ["idEntregador", "IdEntregador", "identregador", "idsEntregadores", "idTime", "timeId"]
+)
+def test_identificador_em_camel_case_e_recusado(chave: str) -> None:
+    with pytest.raises(ValueError, match="individual"):
+        logs.registrar(_log, "x", **{chave: 1})
+
+
+def test_erro_de_formatacao_nao_acusa_o_arquivo(capsys: pytest.CaptureFixture[str]) -> None:
+    linha = _registrado("%c", 10**30)
+    assert 'mensagem="mensagem ilegível: %c"' in linha
+    assert "falha ao escrever" not in capsys.readouterr().err

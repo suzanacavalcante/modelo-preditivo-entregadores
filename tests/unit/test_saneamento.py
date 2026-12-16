@@ -163,3 +163,54 @@ def test_ambiente_sem_usuario_e_sem_casa(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(saneamento.getpass, "getuser", falhar_usuario)
     monkeypatch.setattr(saneamento.Path, "home", falhar_casa)
     assert Saneador.do_ambiente().texto("ok") == "ok"
+
+
+@pytest.mark.parametrize(
+    ("base", "externo"),
+    [
+        (PurePosixPath("/"), PurePosixPath("/home/maria souza/cfg/a.csv")),
+        (PureWindowsPath("C:\\"), PureWindowsPath(r"C:\Users\Maria Souza\x\a.csv")),
+    ],
+)
+def test_na_raiz_nada_fica_relativo(base: PurePosixPath, externo: PurePosixPath) -> None:
+    saneador = Saneador(base, [externo.parent])
+    assert saneador.caminho(externo) == "<externo>/a.csv"
+    assert saneador.texto(f"{externo.as_posix()}: falhou") == "<externo>/a.csv: falhou"
+
+
+def test_pasta_da_config_com_pontos_sob_a_base() -> None:
+    pasta = PurePosixPath("/app/../x/maria souza")
+    saneador = Saneador(PurePosixPath("/app"), [pasta])
+    assert saneador.texto(f"{pasta}/a.toml: falhou") == "<externo>/a.toml: falhou"
+
+
+def test_caminho_entre_sinais_de_menor_e_maior() -> None:
+    assert WINDOWS.texto("veja </srv/empresa/a.csv> e </tag>") == "veja <<externo>/a.csv> e </tag>"
+
+
+def test_numero_apos_barra_nao_e_caminho() -> None:
+    assert WINDOWS.texto("a razao /2 e /3, ou /10.") == "a razao /2 e /3, ou /10."
+    assert WINDOWS.texto("em /2024/empresa/a.csv") == "em <externo>/a.csv"
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        # Delimitadores colados antes do caminho: cobri-los apagaria frações e expressões.
+        ("x)/srv/empresa/a.csv", "x)/srv/empresa/a.csv"),
+        ("[x]/srv/empresa/a.csv", "[x]/srv/empresa/a.csv"),
+        ("5%/srv/empresa/a.csv", "5%/srv/empresa/a.csv"),
+        ("a*/srv/a.csv b+/srv/a.csv c-/srv/a.csv d./srv/a.csv", "a*/srv/a.csv b+/srv/a.csv c-/srv/a.csv d./srv/a.csv"),
+        # Nomes em texto solto fora das bases.
+        (r"C:\Users\joao souza\x.csv", r"<externo>/usuario souza\x.csv"),
+        (r"C:\Users\Maria e Silva\x", r"<externo>/usuario e Silva\x"),
+        (r"C:\Users\Maria d'Ávila\x", r"<externo>/usuario d'Ávila\x"),
+        (r"D:\Clientes\acme ltda\a.csv", r"<externo>/acme ltda\a.csv"),
+        # Prosa perdida ou alterada: indistinguível de um nome com várias palavras.
+        (r"falha em D:\dados Esperado 3/4 do total", "falha em <externo>/4 do total"),
+        (r"C:\Users\Maria Não encontrado", "<externo>/usuario encontrado"),
+        (r"regex \d+\s", "regex <externo>/s"),
+    ],
+)  # fmt: skip
+def test_limites_registrados_no_adr(texto: str, esperado: str) -> None:
+    assert WINDOWS.texto(texto) == esperado

@@ -30,7 +30,9 @@ _INICIO = (
     r'(?:(?<![A-Za-z0-9_])[A-Za-z]:(?=[\\/]|[^\s\\/:"\'<>|]+[\\/])'
     r"|(?<![A-Za-z0-9_])(?i:file):(?=[\\/])"
     r"|(?<![\w.~%<>)\]+*\\/-])(?<!http:)(?<!https:)(?<!ftp:)"
-    r'(?:[\\/]{2,}(?=[^\\/\s"\'])|/(?=[^\\/\s"\'])|\\(?=[^\\/\s"\']+\\)))'
+    # "/2" é divisão, não pasta. Após "<" só com duas partes, para não pegar "</tag>".
+    r'(?:[\\/]{2,}(?=[^\\/\s"\'])|/(?=[^\\/\s"\'])(?!\d+[.,;:)]?(?:\s|$))|\\(?=[^\\/\s"\']+\\))'
+    r'|(?<=<)/(?=[^\\/\s"\'<>]+/))'
 )
 _MAIS_PALAVRAS = (
     r"(?<!\.\w\w)(?<!\.\w{3})(?<!\.\w{4})"
@@ -63,7 +65,7 @@ class Saneador:
         # (pasta, o que fica antes do restante do caminho, o que fica quando é a própria pasta).
         # "/~" continua sendo absoluto e é reduzido ao nome do arquivo pela regra 3.
         bases = [(base, "", ".")]
-        bases += [(p, "<externo>/", "<externo>") for p in pastas_da_config if not p.is_relative_to(base)]
+        bases += [(p, "<externo>/", "<externo>") for p in pastas_da_config if not _dentro(p, base)]
         if casa:
             bases.append((casa, "/~/", "/~"))
         bases.sort(key=lambda item: len(item[0].as_posix()), reverse=True)
@@ -102,13 +104,18 @@ class Saneador:
         """Formata um objeto de caminho: relativo à base ou `<externo>/nome`."""
         if not (caminho.root or caminho.drive):
             return self.texto(caminho.as_posix())
-        if caminho.is_relative_to(self._base) and ".." not in caminho.parts:
+        if _dentro(caminho, self._base):
             return self._sem_usuario(caminho.relative_to(self._base).as_posix())
         de_usuario = caminho.parent.name.casefold() in {"users", "home"}
         return self._sem_usuario(f"<externo>/{'usuario' if de_usuario else caminho.name}")
 
     def _sem_usuario(self, texto: str) -> str:
         return self._usuario.sub("<usuario>", texto) if self._usuario else texto
+
+
+def _dentro(caminho: PurePath, base: PurePath) -> bool:
+    # Na raiz, "tornar relativo" só revelaria as pastas; com "..", o caminho pode sair da base.
+    return base != base.parent and ".." not in caminho.parts and caminho.is_relative_to(base)
 
 
 def _padrao(pasta: PurePath) -> re.Pattern[str]:

@@ -50,7 +50,13 @@ CAMPOS_INDIVIDUAIS = frozenset(
         "p_aceitou_sem_jogo",
     }
 )
-_SEM_SEPARADOR = frozenset(campo.replace("_", "") for campo in CAMPOS_INDIVIDUAIS)
+# Sem "_" e sem caixa, para pegar também camelCase (idEntregador).
+_SEM_SEPARADOR = frozenset(campo.replace("_", "") for campo in CAMPOS_INDIVIDUAIS) | {
+    junto
+    for id_ in ("id", "ids")
+    for quem in ("entregador", "entregadores", "time", "times")
+    for junto in (id_ + quem, quem + id_)
+}
 # Chaves que o formatador já escreve; repeti-las tornaria a linha ambígua.
 _RESERVADAS = frozenset({"momento", "nivel", "origem", "evento", "mensagem", "tipo_excecao", "causa", "pilha"})
 _CONTROLE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
@@ -276,7 +282,7 @@ def _mensagem(record: logging.LogRecord) -> str:
     # Sem isto, uma mensagem com argumentos errados perderia a linha inteira.
     try:
         return record.getMessage()
-    except (TypeError, ValueError, KeyError):
+    except Exception:
         return f"mensagem ilegível: {record.msg}"
 
 

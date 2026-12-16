@@ -1,6 +1,6 @@
 # Modelo preditivo de disponibilidade de entregadores em dia de jogo
 
-> **Status: planejamento concluído; nenhum código foi escrito.** Este repositório contém, por enquanto, apenas a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação). Não existem ainda pipeline, scripts, testes nem resultados. Tudo o que está descrito como "será" é plano.
+> **Status: planejamento concluído; esqueleto do projeto em revisão (issue F0-01, PR #43).** O repositório tem a documentação (visão, requisitos, arquitetura, dados, decisões e plano de ação) e, no PR #43, o esqueleto instalável: pacote `propensao`, cinco scripts finos e a suíte de testes inicial. As etapas do pipeline ainda **não têm lógica** (terminam com código 2) e não existem resultados. Tudo o que está descrito como "será" é plano.
 
 ## O que é
 
@@ -38,7 +38,21 @@ As entradas, saídas e requisitos de cada script estão em [`docs/hld.md`](docs/
 
 ## Como será executado (quando existir)
 
-A execução ainda **não é possível**. O plano é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). Esses comandos serão publicados e verificados na issue F5-01; não os rode agora.
+A execução do pipeline ainda **não é possível**: só o esqueleto do projeto está instalável (seção "Instalação do esqueleto" abaixo). O plano completo é: ambiente `venv` com Python 3.12 ou superior, `pip install -r requirements.txt` e `pip install -e .[dev]`, scripts numerados de 01 a 05 com `--config` e `--semente`, e um comando único de qualidade, `python tools/ci_local.py`, executado também na CI (GitHub Actions). O roteiro completo de execução (01 a 05 e o comando de qualidade) será publicado e verificado na issue F5-01; por ora, só a instalação do esqueleto abaixo é suportada.
+
+### Instalação do esqueleto (F0-01)
+
+Já é possível instalar o pacote e ver a ajuda dos scripts (as etapas ainda não têm lógica e terminam com código 2 e mensagem "não implementada"):
+
+```
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -U pip
+pip install -r requirements.txt
+pip install -e .[dev]
+python scripts/01_gerar_dados.py --help
+pytest
+```
 
 ## Roadmap
 

@@ -21,3 +21,6 @@ Versões devem ser fixadas (RNF-01, RNF-10), tudo gratuito (RNF-12), repositóri
 ## Consequências
 Positivas: instalação simples, poucas ferramentas, reprodutível no ambiente validado.
 Negativas: sem hashes: não protege contra pacote adulterado no índice (mitigado por poucas dependências, `pip-audit` manual e conferência de nomes); dependências transitivas fixadas só no `freeze` (pode divergir entre Windows e Ubuntu: diferenças nas wheels são um risco aceito, ver RA-03); atualização é manual. Gatilho de revisão: publicar como pacote, EP-08, ou incidente de dependência.
+
+## Nota de implementação (F0-01, PR #43)
+`requirements.txt` contém **só as dependências de execução** (e as transitivas), com `==`, geradas por `pip freeze` em venv limpo (Python 3.12.10, Windows) sem as ferramentas de desenvolvimento, que vêm do extra `dev` (`pip install -e .[dev]`) e ficam com faixas. `tests/unit/test_empacotamento.py` confere que o `requirements.txt` só tem versões exatas (`==`) e que cobre as dependências de execução do `pyproject.toml`; ele não confere a consistência das versões fixadas com as faixas.

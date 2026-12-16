@@ -1,6 +1,6 @@
 # Matriz de rastreabilidade (DAS)
 
-Versão 1.0 | Autor: tech lead | Liga **requisito -> ADR -> componente (módulo) -> issue -> teste**. Fontes: `requisitos.md` v0.5, `hld.md` v0.2 (seções 3, 8 e 14), `dados.md` v0.3, `plano-de-acao.md`. Os nomes de testes são **previstos** (nada foi implementado ainda): a coluna indica a categoria em `tests/` (HLD seção 8) e o que a verificação prova. Lacunas estão marcadas em **LACUNA** e resumidas na seção 5.
+Versão 1.0 | Autor: tech lead | Liga **requisito -> ADR -> componente (módulo) -> issue -> teste**. Fontes: `requisitos.md` v0.5, `hld.md` v0.2 (seções 3, 8 e 14), `dados.md` v0.3, `plano-de-acao.md`. Os nomes de testes são **previstos**, exceto os da F0-01 (esqueleto, PR #43), que já existem e estão marcados como "existe" nas linhas de RF-26, RNF-04, RNF-10 e RNF-12; a coluna indica a categoria em `tests/` (HLD seção 8) e o que a verificação prova. Lacunas estão marcadas em **LACUNA** e resumidas na seção 5.
 
 Convenções: "unit" = `tests/unit/`; "dados" = `tests/dados/`; "modelo" = `tests/modelo/`; "antivazamento" = `tests/antivazamento/`; "repro" = `tests/reprodutibilidade/`; "integração" = `tests/integracao/`; "aceitação" = `tests/aceitacao/` (marcador `lento`, execução manual por fase); "CI" = `tools/ci_local.py`.
 
@@ -32,7 +32,7 @@ Convenções: "unit" = `tests/unit/`; "dados" = `tests/dados/`; "modelo" = `test
 | RF-23 | 0005 | `pipeline/etapa_05`, `scripts/05_fator_propensao.py` | F4-03 | integração: 300 entregadores em < 5 s |
 | RF-24 | 0005 | `fator/fator.py` (campo `motivo`) | F4-04 | unit: campo preenchido sempre que fator < 1 |
 | RF-25 | 0009 | nenhum (fora do MVP) | BKL-01 | **LACUNA intencional**: Won't; sem teste |
-| RF-26 | 0009, 0003 | `scripts/01..05`, `pipeline/etapa_01..05` | F0-01, F4-03, F5-01 | integração: 01 a 05 em volume reduzido (< 60 s); aceitação manual: README do zero |
+| RF-26 | 0009, 0003 | `scripts/01..05`, `pipeline/etapa_01..05` | F0-01, F4-03, F5-01 | integração: 01 a 05 em volume reduzido (< 60 s); aceitação manual: README do zero. Existe (F0-01): `tests/integracao/test_scripts_ajuda.py` e `test_scripts_argumentos.py` (`--help`, `--config`/`--semente` chegam à etapa, semente inválida rejeitada, etapa vazia sai com código 2); `tests/unit/test_argumentos.py` |
 | RF-27 | 0014 | relatório em `docs/`; `pipeline/etapa_04` (teto oráculo) | F3-07, F5-03 | unit: teto oráculo em caso pequeno conhecido; **LACUNA**: o texto do relatório (limites, circularidade) é revisão no PR (DoD) |
 | RF-28 | n/a | `docs/seguranca-privacidade.md` e nota | F5-02 | **LACUNA**: documento; verificação por checklist de revisão (sem teste automatizado) |
 | RF-29 | 0007 | `modelagem/treino.py` (C3) | F3-02 | modelo: features de C3 = modelo menos as 6 de jogo; mesmos hiperparâmetros |
@@ -48,15 +48,15 @@ RF-14 não existe (ID não reutilizado).
 | RNF-01 | 0001, 0012 | `nucleo/aleatorio.py`, `infra/hashing.py`, `treino.py` (`random_state`, thread único) | F0-02, F1-09, F3-01 | repro: dois runs, hash idêntico dos CSV e métricas a 1e-9 (mesmo SO) |
 | RNF-02 | 0001 (gatilho Parquet) | `pipeline/`, `observacoes/gerador.py` | F1-08, F1-09, F5-01 | aceitação: cronometragem no log (geração <= 2 min, pipeline <= 10 min por semente); **LACUNA**: não roda na CI (volume real), só manual por fase |
 | RNF-03 | 0011 | `tools/ci_local.py` | F0-04 | CI: comando único e job único; prova com teste vermelho de propósito; cobertura >= 80% |
-| RNF-04 | 0011, 0009 | `tests/` (todas as categorias) | F0-01, F1-11, F5-01 | integração < 60 s; suíte no DoD |
+| RNF-04 | 0011, 0009 | `tests/` (todas as categorias) | F0-01, F1-11, F5-01 | integração < 60 s; suíte no DoD. Existe (F0-01): as 7 categorias de `tests/` e `tests/unit/test_estrutura_testes.py`; o tempo < 60 s ainda não se aplica (etapas sem lógica) |
 | RNF-05 | 0002, 0008, 0013 | `modelagem/features.py`, `split.py`, `baselines.py` | F2-01, F2-02, F2-03, F2-04 | antivazamento: perturbação, janela expansiva, split cronológico |
 | RNF-06 | 0006 | `pipeline/etapa_04` | F3-03 | aceitação: AUC vs. C3 (limite inferior > 0, ponto >= 0,02), log loss, vs. C1 e C2; **o resultado pode reprovar** (é resultado, não erro) |
 | RNF-07 | 0006, 0007 | `avaliacao/calibracao.py` | F3-04 | aceitação: ECE <= 0,05 com IC; **o resultado pode reprovar**; contingência de calibração só por ADR |
 | RNF-08 | 0001 | `tools/ci_local.py` (privacidade), `nucleo/esquema.py` | F0-04, F1-11, F5-02 | CI: coluna ou arquivo fora do esquema falha; **LACUNA parcial**: ausência de dado pessoal em docs é revisão manual (DoD item 7) |
 | RNF-09 | 0011 | ruff (regras `D`), README, ADRs | F0-04, F5-04 | CI: docstring em função pública; **LACUNA parcial**: checklist de README e de ADRs é manual |
-| RNF-10 | 0004, 0010, 0011 | `pyproject.toml`, `requirements.txt`, CI | F0-01, F0-04, F5-01 | CI: suíte verde em Ubuntu; **LACUNA**: sem Windows na CI (dívida aceita) e `pip-audit` manual por fase |
+| RNF-10 | 0004, 0010, 0011 | `pyproject.toml`, `requirements.txt`, CI | F0-01, F0-04, F5-01 | Existe (F0-01): `tests/unit/test_empacotamento.py` (`requires-python`, dependências e extra `dev` do `pyproject.toml`, `requirements.txt` só com `==`, cobertura das dependências de execução; instalação manual verificada no Windows). Previsto: CI: suíte verde em Ubuntu; **LACUNA**: sem Windows na CI (dívida aceita) e `pip-audit` manual por fase |
 | RNF-11 | 0012, 0011 | `config.py`, `tools/ci_local.py` (tamanho de módulo) | F0-02, F0-04 | CI: módulos <= ~300 linhas; **LACUNA parcial**: "sem número mágico" é revisão (checklist) |
-| RNF-12 | 0010 | `pyproject.toml` | F0-01, F5-04 | **LACUNA**: revisão da lista de dependências (manual) |
+| RNF-12 | 0010 | `pyproject.toml` | F0-01, F5-04 | **LACUNA**: revisão da lista de dependências (manual); a lista de execução e do extra `dev` é fixada por `tests/unit/test_empacotamento.py` (F0-01), mas a licença de cada pacote segue sem verificação automática |
 | RNF-13 | 0001 | `nucleo/esquema.py` (dicionário), mensagens em `config.py` e `erros.py` | F1-01, F5-04 | dados: colunas em português sem acento; **LACUNA parcial**: mensagens em português só por revisão |
 | RNF-14 | 0012 | `infra/logs.py`, manifesto | F0-03, F1-09 | integração: log inspecionado (semente, tamanhos, tempo, caminhos) |
 | RNF-15 | 0003 | `infra/graficos.py` | F1-12, F3-04, F3-08 | smoke (arquivo criado); **LACUNA**: título, eixos e estilo por checklist visual |

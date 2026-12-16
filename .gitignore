@@ -21,3 +21,6 @@ htmlcov/
 
 # Rascunhos
 .tmp/
+reports/
+logs/
+*.egg-info/

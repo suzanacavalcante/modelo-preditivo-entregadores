@@ -25,7 +25,11 @@ def semente_valida(texto: str) -> int:
         raise argparse.ArgumentTypeError(
             f"semente deve ser um inteiro não negativo em dígitos ASCII, recebido {texto!r}"
         )
-    valor = int(texto)
+    digitos = texto.lstrip("0") or "0"
+    # int() recusa mais de 4300 dígitos, e o argparse responderia em inglês ecoando o valor inteiro.
+    if len(digitos) > len(str(SEMENTE_MAXIMA)):
+        raise argparse.ArgumentTypeError(f"semente deve estar entre 0 e {SEMENTE_MAXIMA}")
+    valor = int(digitos)
     if valor > SEMENTE_MAXIMA:  # o limite inferior (0) já é garantido pela checagem de dígitos
         raise argparse.ArgumentTypeError(f"semente deve estar entre 0 e {SEMENTE_MAXIMA}, recebido {valor}")
     return valor

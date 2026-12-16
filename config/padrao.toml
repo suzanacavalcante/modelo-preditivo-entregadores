@@ -84,6 +84,8 @@ piso = 0.3
 eps = 1e-6
 
 [validacao]
+# Só o perfil de teste pode afrouxar os limites dos requisitos; resultados dele não são avaliáveis.
+permitir_limites_frouxos = false
 n_dias_min = 150
 n_dias_max = 180
 n_jogos_min = 250

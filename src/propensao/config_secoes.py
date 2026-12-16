@@ -131,6 +131,8 @@ class Fator:
 class Validacao:
     """Seção [validacao]: limites de volume, que mudam entre o perfil padrão e o de teste."""
 
+    # Opt-in: sem ele, um limite mais frouxo que o dos requisitos é erro (só o perfil de teste o liga).
+    permitir_limites_frouxos: bool
     n_dias_min: int = regra(minimo=1)
     n_dias_max: int = regra(minimo=1)
     n_jogos_min: int = regra(minimo=1)

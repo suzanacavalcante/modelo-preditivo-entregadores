@@ -194,7 +194,16 @@ def test_alerta_nao_passa_do_maximo_de_jogos(pasta: Path) -> None:
     assert "min_jogos_teste_alerta não pode exceder n_jogos_max" in _erro(pasta)
 
 
-# Aviso de limites afrouxados.
+# Limites afrouxados: só com opt-in explícito, e ainda assim com aviso (U4).
+
+LIMITES_AFROUXADOS = [
+    ("n_dias_min", 149, 150),
+    ("n_dias_max", 181, 180),
+    ("n_jogos_min", 249, 250),
+    ("n_jogos_max", 351, 350),
+    ("min_jogos_teste_erro", 29, 30),
+    ("min_jogos_teste_alerta", 49, 50),
+]
 
 
 def _avisos(caplog: pytest.LogCaptureFixture, arquivo: Path) -> list[str]:
@@ -204,8 +213,42 @@ def _avisos(caplog: pytest.LogCaptureFixture, arquivo: Path) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
 
 
+def _permitir(arquivo: Path) -> None:
+    definir(arquivo, "validacao", "permitir_limites_frouxos", "true")
+
+
+def test_so_o_perfil_de_teste_permite_limites_frouxos() -> None:
+    assert carregar_config(PADRAO).validacao.permitir_limites_frouxos is False
+    assert carregar_config(RAIZ / "config" / "teste.toml").validacao.permitir_limites_frouxos is True
+
+
+@pytest.mark.parametrize(("chave", "valor", "requisito"), LIMITES_AFROUXADOS)
+def test_limite_afrouxado_sem_a_chave_e_recusado(pasta: Path, chave: str, valor: int, requisito: int) -> None:
+    definir(pasta / "padrao.toml", "validacao", chave, str(valor))
+    mensagem = _erro(pasta)
+    assert mensagem.startswith(f"{pasta / 'padrao.toml'}: [validacao] afrouxa os limites dos requisitos (")
+    assert f"({chave} = {valor} (requisito: {requisito}))" in mensagem
+    assert "só é aceito com permitir_limites_frouxos = true" in mensagem
+
+
+@pytest.mark.parametrize(("chave", "valor", "requisito"), LIMITES_AFROUXADOS)
+def test_limite_afrouxado_com_a_chave_carrega_e_avisa(
+    pasta: Path, caplog: pytest.LogCaptureFixture, chave: str, valor: int, requisito: int
+) -> None:
+    arquivo = pasta / "padrao.toml"
+    definir(arquivo, "validacao", chave, str(valor))
+    _permitir(arquivo)
+    [aviso] = _avisos(caplog, arquivo)
+    assert aviso.endswith(f": {chave} = {valor} (requisito: {requisito})")
+
+
 def test_padrao_nao_avisa(caplog: pytest.LogCaptureFixture) -> None:
     assert _avisos(caplog, PADRAO) == []
+
+
+def test_chave_ligada_sem_afrouxar_nao_avisa(pasta: Path, caplog: pytest.LogCaptureFixture) -> None:
+    _permitir(pasta / "padrao.toml")
+    assert _avisos(caplog, pasta / "padrao.toml") == []
 
 
 def test_perfil_de_teste_lista_o_que_afrouxou(caplog: pytest.LogCaptureFixture) -> None:
@@ -216,26 +259,7 @@ def test_perfil_de_teste_lista_o_que_afrouxou(caplog: pytest.LogCaptureFixture) 
     assert "n_dias_max" not in aviso
 
 
-@pytest.mark.parametrize(
-    ("chave", "valor", "requisito"),
-    [
-        ("n_dias_min", 149, 150),
-        ("n_dias_max", 181, 180),
-        ("n_jogos_min", 249, 250),
-        ("n_jogos_max", 351, 350),
-        ("min_jogos_teste_erro", 29, 30),
-        ("min_jogos_teste_alerta", 49, 50),
-    ],
-)
-def test_cada_limite_afrouxado_avisa(
-    pasta: Path, caplog: pytest.LogCaptureFixture, chave: str, valor: int, requisito: int
-) -> None:
-    definir(pasta / "padrao.toml", "validacao", chave, str(valor))
-    [aviso] = _avisos(caplog, pasta / "padrao.toml")
-    assert aviso.endswith(f": {chave} = {valor} (requisito: {requisito})")
-
-
-def test_limite_mais_rigido_nao_avisa(pasta: Path, caplog: pytest.LogCaptureFixture) -> None:
+def test_limite_mais_rigido_nao_exige_a_chave(pasta: Path, caplog: pytest.LogCaptureFixture) -> None:
     definir(pasta / "padrao.toml", "validacao", "n_dias_min", "160")
     definir(pasta / "padrao.toml", "validacao", "min_jogos_teste_erro", "31")
     assert _avisos(caplog, pasta / "padrao.toml") == []

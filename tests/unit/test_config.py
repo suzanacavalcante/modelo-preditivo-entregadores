@@ -47,6 +47,7 @@ def test_teste_toml_so_difere_do_padrao_no_volume() -> None:
         "validacao.n_dias_min",
         "validacao.n_jogos_min",
         "validacao.min_jogos_teste_erro",
+        "validacao.permitir_limites_frouxos",
     }
 
 

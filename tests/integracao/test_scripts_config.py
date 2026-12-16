@@ -40,3 +40,20 @@ def test_perfil_de_teste_avisa_o_que_afrouxa() -> None:
     resultado = rodar_script("01_gerar_dados", "--config", "config/teste.toml")
     assert resultado.returncode == 2
     assert "mais frouxos que os requisitos" in resultado.stderr
+
+
+def test_limite_frouxo_sem_a_chave_sai_com_codigo_3(tmp_path: Path) -> None:
+    pasta = copiar_config(tmp_path)
+    definir(pasta / "padrao.toml", "validacao", "min_jogos_teste_erro", "3")
+    resultado = rodar_script("01_gerar_dados", "--config", str(pasta / "padrao.toml"))
+    assert resultado.returncode == 3
+    assert "permitir_limites_frouxos" in resultado.stderr
+    assert "Traceback" not in resultado.stderr
+
+
+def test_semente_gigante_responde_em_portugues() -> None:
+    resultado = rodar_script("01_gerar_dados", "--semente", "9" * 5000)
+    assert resultado.returncode == 2
+    assert "semente deve estar entre 0 e 4294967295" in resultado.stderr
+    assert "invalid" not in resultado.stderr
+    assert "9" * 100 not in resultado.stderr

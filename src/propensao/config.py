@@ -31,8 +31,9 @@ from propensao.nucleo.validacao import construir
 
 NOME_REFERENCIA = "referencia.toml"
 
-# Limites dos requisitos (RF-03 e RF-30, decisão U4). [validacao] pode afrouxá-los (o perfil de teste precisa),
-# mas nunca em silêncio. O segundo item diz o sentido que afrouxa: -1 é valor menor, +1 é valor maior.
+# Limites dos requisitos (RF-03 e RF-30, decisão U4). [validacao] só pode afrouxá-los com
+# permitir_limites_frouxos = true (o perfil de teste precisa), e a carga avisa o que foi afrouxado.
+# O segundo item diz o sentido que afrouxa: -1 é valor menor, +1 é valor maior.
 LIMITES_DOS_REQUISITOS = {
     "n_dias_min": (150, -1),
     "n_dias_max": (180, 1),
@@ -117,7 +118,7 @@ def carregar_config(caminho: Path, semente: int | None = None) -> Config:
         if not 0 <= semente <= SEMENTE_MAXIMA:
             raise ErroConfig(f"a semente deve estar entre 0 e {SEMENTE_MAXIMA}, recebido {semente}")
         secoes["geral"] = dataclasses.replace(arquivo.geral, semente=semente)
-    _avisar_limites_afrouxados(arquivo.validacao, caminho)
+    _verificar_limites_afrouxados(arquivo.validacao, caminho)
     return Config(**secoes, referencia=referencia, hash_config=_hash(conteudo, conteudo_referencia))
 
 
@@ -181,13 +182,18 @@ def _validar_cruzadas(arquivo: _Arquivo) -> None:
         )
 
 
-def _avisar_limites_afrouxados(limites: Validacao, caminho: Path) -> None:
+def _verificar_limites_afrouxados(limites: Validacao, caminho: Path) -> None:
     frouxos = [
         f"{nome} = {getattr(limites, nome)} (requisito: {requisito})"
         for nome, (requisito, sentido) in LIMITES_DOS_REQUISITOS.items()
         if (getattr(limites, nome) - requisito) * sentido > 0
     ]
-    if frouxos:
-        _log.warning(
-            "aviso: %s: limites de [validacao] mais frouxos que os requisitos: %s", caminho, ", ".join(frouxos)
+    if not frouxos:
+        return
+    lista = ", ".join(frouxos)
+    if not limites.permitir_limites_frouxos:
+        raise ErroConfig(
+            f"{caminho}: [validacao] afrouxa os limites dos requisitos ({lista}); isso só é aceito com "
+            "permitir_limites_frouxos = true, em perfil de teste que não serve para avaliar resultados"
         )
+    _log.warning("aviso: %s: limites de [validacao] mais frouxos que os requisitos: %s", caminho, lista)

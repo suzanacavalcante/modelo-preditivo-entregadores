@@ -60,7 +60,7 @@ Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemp
 
 ### Logs e erros (F0-03)
 
-Cada execução de script grava `logs/etapa_NN_<carimbo>.log` na pasta atual e mostra o mesmo texto no console (stderr), em `chave=valor`: semente, hash da configuração, duração e código de saída. Tamanhos de tabelas e caminhos de saída serão registrados pelas etapas quando tiverem lógica. Os logs não registram dados individuais nem caminhos absolutos: arquivos de fora da pasta aparecem como `<externo>/nome` e, em texto livre, um caminho absoluto desconhecido vira `<caminho externo>`, junto com o resto da linha; os limites dessa proteção estão no ADR 0012. Códigos de saída: 0 sucesso, 1 erro inesperado, 2 uso incorreto ou etapa não implementada, 3 configuração inválida, 4 erro de geração, 5 erro de dados, 130 interrompido com Ctrl+C.
+Cada execução de script grava `logs/etapa_NN_<carimbo>.log` na pasta atual e mostra o mesmo texto no console (stderr), em `chave=valor`: semente, hash da configuração, duração e código de saída. Tamanhos de tabelas e caminhos de saída serão registrados pelas etapas quando tiverem lógica. Os logs não registram dados individuais nem caminhos absolutos: arquivos de fora da pasta aparecem como `<externo>/nome` e, em texto livre, um caminho absoluto desconhecido vira `<caminho externo>`, junto com o que vem depois dele na mesma mensagem ou valor; os limites dessa proteção estão no ADR 0012. Códigos de saída: 0 sucesso, 1 erro inesperado, 2 uso incorreto ou etapa não implementada, 3 configuração inválida, 4 erro de geração, 5 erro de dados, 130 interrompido com Ctrl+C.
 
 ## Roadmap
 

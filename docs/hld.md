@@ -66,7 +66,7 @@ modelo_preditivo/
     modelagem/               split.py, features.py, baselines.py, treino.py,
                              avaliacao/ (metricas.py, bootstrap.py, calibracao.py, direcao.py, segmentos.py)
     fator/                   regras.py, fator.py                                    [RF-20..24, RN-10, RN-12..14]
-    infra/                   csvio.py, hashing.py, logs.py, artefatos.py, graficos.py
+    infra/                   csvio.py, hashing.py, logs.py, saneamento.py, artefatos.py, graficos.py
     pipeline/                etapa_01.py ... etapa_05.py, argumentos.py (linha de comando comum e códigos de saída)
   tests/                     unit/, dados/, modelo/, antivazamento/, reprodutibilidade/, integracao/, aceitacao/
   tools/                     ci_local.py (um comando de qualidade)

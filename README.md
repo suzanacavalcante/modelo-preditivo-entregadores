@@ -56,7 +56,7 @@ pytest
 
 ### Configuração (F0-02)
 
-Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemplo `config/teste.toml`, de volume reduzido) e o `referencia.toml` **da mesma pasta** (times, clássicos, campeonatos, horários e turnos fictícios). `--semente` sobrescreve `[geral].semente`. Configuração ausente ou inválida é recusada com mensagem em português e código de saída 3 (2 continua sendo uso incorreto ou etapa não implementada). Os valores de `[efeito]`, `[modelo]`, `[avaliacao]` e `[fator]` são **provisórios** até a issue F0-05.
+Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemplo `config/teste.toml`, de volume reduzido) e o `referencia.toml` **da mesma pasta** (times, clássicos, campeonatos, horários e turnos fictícios). `--semente` sobrescreve `[geral].semente`. Configuração ausente ou inválida é recusada com mensagem em português e código de saída 3 (2 continua sendo uso incorreto ou etapa não implementada). Os valores de `[efeito]`, `[avaliacao]` e `[fator]` são **provisórios** até a issue F0-05; a grade de `[modelo]` é provisória até a F3-01. Se `[validacao]` afrouxar os limites dos requisitos (como faz o `teste.toml`), a carga emite um aviso listando o que foi afrouxado.
 
 ## Roadmap
 

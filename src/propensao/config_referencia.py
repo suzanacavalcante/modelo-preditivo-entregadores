@@ -5,6 +5,7 @@ As quantidades e os domínios fixos abaixo são o contrato de dados (dados.md, s
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
@@ -15,6 +16,8 @@ N_TIMES = 20
 CAMPEONATOS = ("brasileirao", "copa_do_brasil", "libertadores")
 TURNOS = ("almoco", "jantar", "noite", "integral")
 MINUTOS_DO_DIA = 24 * 60
+# Pesos são relativos; o teto só barra erro de digitação que dominaria ou estouraria a soma.
+PESO_MAXIMO_TIME = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -23,7 +26,7 @@ class Time:
 
     time_id: int
     nome: str
-    peso: float = regra(maior_que=0)
+    peso: float = regra(maior_que=0, maximo=PESO_MAXIMO_TIME)
 
 
 @dataclass(frozen=True)
@@ -113,7 +116,7 @@ def _exigir(condicao: bool, mensagem: str) -> None:
 
 def _somar_um(pesos: Iterable[float], do_que: str) -> None:
     soma = math.fsum(pesos)
-    _exigir(math.isclose(soma, 1, abs_tol=1e-9), f"a soma dos pesos {do_que} deve ser 1 (é {soma:g})")
+    _exigir(math.isclose(soma, 1, abs_tol=1e-9), f"a soma dos pesos {do_que} deve ser 1 (é {soma:.12g})")
 
 
 def _sem_repeticao(itens: Sequence[object], mensagem: str) -> None:
@@ -123,7 +126,8 @@ def _sem_repeticao(itens: Sequence[object], mensagem: str) -> None:
 def _validar_times(referencia: Referencia) -> None:
     ids = [time.time_id for time in referencia.times]
     _exigir(ids == list(range(1, N_TIMES + 1)), f"os ids dos times devem ser 1 a {N_TIMES}, em ordem")
-    _sem_repeticao([time.nome for time in referencia.times], "há nomes de times repetidos")
+    nomes = [unicodedata.normalize("NFKC", time.nome).strip().casefold() for time in referencia.times]
+    _sem_repeticao(nomes, "há nomes de times repetidos (ignorando maiúsculas e espaços)")
     pares: list[set[int]] = []
     for classico in referencia.classicos:
         par = set(classico.times)
@@ -147,11 +151,15 @@ def _validar_slots(referencia: Referencia, duracao_maxima_min: int) -> None:
         _exigir(slot.campeonato in CAMPEONATOS, f"slot de campeonato inexistente: '{slot.campeonato}'")
         _sem_repeticao(slot.dias, f"há dias repetidos em um slot de '{slot.campeonato}'")
         _somar_um((h.peso for h in slot.horarios), f"dos horários de '{slot.campeonato}'")
+        horas = [h.hora for h in slot.horarios]
+        _sem_repeticao(horas, f"há horários repetidos em um slot de '{slot.campeonato}'")
         for horario in slot.horarios:
             _validar_horario(horario.hora, duracao_maxima_min)
     for campeonato in CAMPEONATOS:
         grupos = [s.peso_grupo for s in referencia.slots if s.campeonato == campeonato]
         _somar_um(grupos, f"dos grupos de dias de '{campeonato}'")
+        dias = [d for s in referencia.slots if s.campeonato == campeonato for d in s.dias]
+        _sem_repeticao(dias, f"há dia repetido entre grupos de '{campeonato}'")
 
 
 def _validar_horario(hora: str, duracao_maxima_min: int) -> None:

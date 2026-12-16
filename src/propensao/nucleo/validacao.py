@@ -5,11 +5,15 @@ Puro: não lê arquivos. Rejeita chave ausente ou desconhecida, para um erro de 
 
 import dataclasses
 import math
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, get_args, get_origin, get_type_hints
 
 from propensao.nucleo.erros import ErroConfig
+
+# A especificação TOML só garante inteiros de 64 bits; o tomllib aceita maiores, que estouram depois.
+MAIOR_INTEIRO = 2**63 - 1
 
 
 def regra(
@@ -82,6 +86,9 @@ def _converter(tipo: Any, valor: object, caminho: str, limites: Any) -> Any:
             raise ErroConfig(f"{caminho} deve ser um texto")
         if not valor.strip():
             raise ErroConfig(f"{caminho} não pode ser vazio")
+        # Categorias C*: controle (inclui NUL) e formatação (inclui largura zero).
+        if any(unicodedata.category(c).startswith("C") for c in valor):
+            raise ErroConfig(f"{caminho} não pode conter caractere invisível ou de controle")
         return tipo(valor)
     return _numero(tipo, valor, caminho, limites)
 
@@ -106,6 +113,8 @@ def _numero(tipo: type, valor: object, caminho: str, limites: Any) -> int | floa
     if isinstance(valor, bool) or not isinstance(valor, aceitos):
         nome = "um número inteiro" if tipo is int else "um número"
         raise ErroConfig(f"{caminho} deve ser {nome}")
+    if isinstance(valor, int) and not -MAIOR_INTEIRO - 1 <= valor <= MAIOR_INTEIRO:
+        raise ErroConfig(f"{caminho} é um número grande demais")
     # TOML aceita nan e inf, que passariam por qualquer comparação de limite.
     if isinstance(valor, float) and not math.isfinite(valor):
         raise ErroConfig(f"{caminho} deve ser um número finito")

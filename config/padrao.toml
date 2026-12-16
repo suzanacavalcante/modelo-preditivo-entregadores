@@ -63,7 +63,8 @@ peso_prior = 5.0
 prior_taxa = 0.5
 dias_aquecimento = 0
 
-# PROVISÓRIO: a grade (ADR 0007, até 6 combinações) ainda não foi definida; esta é a do protótipo (dados.md, seção 16).
+# PROVISÓRIO: a grade (ADR 0007, até 6 combinações) é definida na issue F3-01 (#25); esta é a do protótipo
+# (dados.md, seção 16).
 [modelo]
 grade = [{ max_iter = 150, taxa_aprendizado = 0.08 }]
 

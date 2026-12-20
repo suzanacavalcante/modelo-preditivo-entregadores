@@ -32,11 +32,12 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["lento: testes de aceitação com volume real; só rodam com --aceitacao"]
 
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-src = ["src", "tests", "scripts"]
+src = ["src", "tests", "scripts", "tools"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "D", "SIM"]
@@ -49,9 +50,40 @@ convention = "google"
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src", "scripts", "tests"]
+files = ["src", "scripts", "tests", "tools"]
 
 [[tool.mypy.overrides]]
 module = "propensao.*"
 disallow_untyped_defs = true
 warn_return_any = true
+
+[tool.coverage.run]
+# infra/graficos.py fica fora do gate de cobertura (ADR 0011); tem teste de fumaça próprio.
+omit = ["*/infra/graficos.py"]
+
+# Rede de proteção da arquitetura (ADR 0011). O anti-vazamento real é por dado (nucleo/esquema.py).
+[tool.importlinter]
+root_package = "propensao"
+
+[[tool.importlinter.contracts]]
+name = "Camadas: pipeline -> infra -> nucleo"
+type = "layers"
+layers = ["propensao.pipeline", "propensao.infra", "propensao.nucleo"]
+
+[[tool.importlinter.contracts]]
+name = "Dominio nao importa infra nem pipeline"
+type = "forbidden"
+source_modules = [
+    "propensao.entregadores",
+    "propensao.jogos",
+    "propensao.observacoes",
+    "propensao.modelagem",
+    "propensao.fator",
+]
+forbidden_modules = ["propensao.infra", "propensao.pipeline"]
+
+[[tool.importlinter.contracts]]
+name = "Modelagem e fator nao importam observacoes"
+type = "forbidden"
+source_modules = ["propensao.modelagem", "propensao.fator"]
+forbidden_modules = ["propensao.observacoes"]

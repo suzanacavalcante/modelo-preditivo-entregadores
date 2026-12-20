@@ -62,6 +62,10 @@ Os scripts leem `config/padrao.toml` (ou o arquivo dado em `--config`, por exemp
 
 Cada execução de script grava `logs/etapa_NN_<carimbo>.log` na pasta atual e mostra o mesmo texto no console (stderr), em `chave=valor`: semente, hash da configuração, duração e código de saída. Tamanhos de tabelas e caminhos de saída serão registrados pelas etapas quando tiverem lógica. Os logs não registram dados individuais nem caminhos absolutos: arquivos de fora da pasta aparecem como `<externo>/nome` e, em texto livre, um caminho absoluto desconhecido vira `<caminho externo>`, junto com o que vem depois dele na mesma mensagem ou valor; os limites dessa proteção estão no ADR 0012. Códigos de saída: 0 sucesso, 1 erro inesperado, 2 uso incorreto ou etapa não implementada, 3 configuração inválida, 4 erro de geração, 5 erro de dados, 130 interrompido com Ctrl+C.
 
+### Qualidade e CI (F0-04)
+
+`python tools/ci_local.py` roda, nesta ordem: `ruff check` (inclui docstring em função pública, RNF-09), `ruff format --check`, `mypy`, `import-linter` (contratos de camadas e de dependência entre pacotes, em `[tool.importlinter]` do `pyproject.toml`), tamanho de módulo (até 300 linhas, RNF-11), privacidade (nenhum arquivo de dados, modelo, relatório ou log versionado, RNF-08; a checagem de colunas entra na F1-11) e `pytest` com cobertura mínima de 80% sobre `src/propensao` (sem `infra/graficos.py`). Todos os passos rodam mesmo se um falhar; o código de saída é 0 só se todos passarem. `--rapido` pula a cobertura; `--aceitacao` inclui os testes de marcador `lento` (por padrão, excluídos). Requer o ambiente do passo "Instalação do esqueleto" (extra `dev`) e um clone git. A CI (`.github/workflows/ci.yml`: um job, Ubuntu, Python 3.12) executa exatamente esse comando. Recomenda-se proteger a branch `main` exigindo o check `qualidade` (configuração do repositório, feita pelo dono).
+
 ## Roadmap
 
 Seis fases (F0 a F5) e 42 issues (41 no MVP, 1 fora dele), com prazo-alvo de 3 meses. Veja [`ROADMAP.md`](ROADMAP.md), o [plano de ação](docs/plano-de-acao.md), as [issues](../../issues) e os [milestones](../../milestones).

@@ -10,6 +10,8 @@ Uso: python tools/ci_local.py [--rapido] [--aceitacao]
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import os
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
@@ -19,11 +21,17 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 LIMITE_LINHAS = 300  # RNF-11: módulos curtos
 PASTAS_DE_CODIGO = ("src", "scripts", "tools")
-# RNF-08: o repositório só versiona código, configuração e documentação, nunca dados, modelos, relatórios ou logs.
-PASTAS_PROIBIDAS = ("data", "models", "reports", "logs")
-EXTENSOES_DE_DADOS = frozenset(
-    {".csv", ".tsv", ".parquet", ".feather", ".xlsx", ".xls", ".joblib", ".pkl", ".pickle", ".h5", ".db", ".sqlite"}
+# RNF-08: o repositório só versiona código, configuração e documentação: nunca dados, modelos, relatórios, logs
+# nem segredos. A pasta proibida vale em qualquer nível do caminho.
+PASTAS_PROIBIDAS = frozenset({"data", "models", "reports", "logs"})
+EXTENSOES_PROIBIDAS = frozenset(
+    {".csv", ".tsv", ".parquet", ".feather", ".xlsx", ".xls", ".joblib", ".pkl", ".pickle", ".h5", ".npy", ".npz"}
+    | {".db", ".sqlite", ".sqlite3"}  # dados e bancos locais
+    | {".pem", ".key", ".p12", ".pfx"}  # segredos
 )
+MODELOS_DE_ENV_PERMITIDOS = frozenset({".env.example"})
+# Módulos importáveis exigidos pelos passos (extra `dev`).
+FERRAMENTAS = ("ruff", "mypy", "importlinter", "pytest", "pytest_cov")
 COBERTURA_MINIMA = 80
 
 
@@ -78,25 +86,35 @@ def rodar_subprocesso(comando: Sequence[str], raiz: Path) -> int:
         return 127
 
 
+def _git(raiz: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=raiz, capture_output=True, text=True, check=True, encoding="utf-8").stdout
+
+
 def listar_versionados(raiz: Path) -> list[str]:
-    """Caminhos versionados pelo git (relativos, com `/`)."""
+    """Caminhos versionados pelo git (relativos, com `/`); falha se `raiz` não for a raiz de um clone git."""
     try:
-        resultado = subprocess.run(
-            ["git", "ls-files", "-z"], cwd=raiz, capture_output=True, text=True, check=True, encoding="utf-8"
-        )
+        topo = _git(raiz, "rev-parse", "--show-toplevel").strip()
+        saida = _git(raiz, "ls-files", "-z")
     except (OSError, subprocess.CalledProcessError) as erro:
-        raise FerramentaError("a checagem de privacidade precisa de um clone git (git ls-files falhou)") from erro
-    return [c for c in resultado.stdout.split("\0") if c]
+        raise FerramentaError("a checagem de privacidade precisa de um clone git (git falhou)") from erro
+    if not os.path.samefile(topo, raiz):
+        raise FerramentaError(f"a checagem de privacidade precisa rodar na raiz do clone git (raiz git: {topo})")
+    arquivos = [c for c in saida.split("\0") if c]
+    if not arquivos:
+        raise FerramentaError("git não listou nenhum arquivo versionado; a checagem de privacidade não pôde ser feita")
+    return arquivos
 
 
 def verificar_privacidade(versionados: Sequence[str]) -> list[str]:
-    """Aponta arquivos de dados versionados (RNF-08). A checagem de colunas dos CSVs entra na F1-11."""
+    """Aponta dados e segredos versionados (RNF-08). A checagem de colunas dos CSVs entra na F1-11."""
     problemas = []
     for caminho in versionados:
-        caminho_puro = Path(caminho)
-        pasta_proibida = caminho_puro.parts[0] in PASTAS_PROIBIDAS
-        if pasta_proibida or caminho_puro.suffix.lower() in EXTENSOES_DE_DADOS:
-            problemas.append(f"arquivo de dados versionado: {caminho}")
+        puro = Path(caminho)
+        nome = puro.name.lower()
+        em_pasta_proibida = any(parte in PASTAS_PROIBIDAS for parte in puro.parts[:-1])
+        segredo_env = nome.startswith(".env") and nome not in MODELOS_DE_ENV_PERMITIDOS
+        if em_pasta_proibida or segredo_env or puro.suffix.lower() in EXTENSOES_PROIBIDAS:
+            problemas.append(f"arquivo de dados ou segredo versionado: {caminho}")
     return problemas
 
 
@@ -149,12 +167,28 @@ def montar_passos(raiz: Path, opcoes: Opcoes) -> list[Passo]:
     ]
 
 
+def ferramentas_ausentes() -> list[str]:
+    """Nomes das ferramentas de qualidade que não estão instaladas no ambiente ativo."""
+    return [nome for nome in FERRAMENTAS if importlib.util.find_spec(nome) is None]
+
+
+def configurar_saida() -> None:
+    """Evita que um nome de arquivo fora da codificação do console derrube o comando."""
+    for fluxo in (sys.stdout, sys.stderr):
+        if hasattr(fluxo, "reconfigure"):
+            fluxo.reconfigure(errors="replace")
+
+
 def executar_passos(passos: Sequence[Passo]) -> int:
     """Roda todos os passos, imprime o resumo e devolve 0 (tudo passou) ou 1."""
     resultados: list[tuple[str, bool]] = []
     for passo in passos:
         print(f"\n==> {passo.nome}", flush=True)
-        passou = passo.rodar()
+        try:
+            passou = passo.rodar()
+        except Exception as erro:  # um passo com defeito não pode esconder os demais
+            print(f"erro inesperado no passo: {type(erro).__name__}: {erro}")
+            passou = False
         print(f"<== {passo.nome}: {'ok' if passou else 'FALHOU'}", flush=True)
         resultados.append((passo.nome, passou))
     print("\nResumo")
@@ -165,7 +199,12 @@ def executar_passos(passos: Sequence[Passo]) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Ponto de entrada: devolve o código de saída do processo."""
+    configurar_saida()
     opcoes = ler_opcoes(sys.argv[1:] if argv is None else argv)
+    ausentes = ferramentas_ausentes()
+    if ausentes:
+        print(f"ferramentas ausentes: {', '.join(ausentes)}. Rode `pip install -e .[dev]` no ambiente ativo.")
+        return 1
     return executar_passos(montar_passos(RAIZ, opcoes))
 
 

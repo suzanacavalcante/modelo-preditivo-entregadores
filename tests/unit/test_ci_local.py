@@ -1,6 +1,8 @@
 """Lógica do comando único de qualidade (tools/ci_local.py, RNF-03, RNF-08, RNF-11)."""
 
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -14,7 +16,7 @@ def _comandos(opcoes: Opcoes) -> dict[str, tuple[str, ...]]:
     return {p.nome: p.comando for p in ci_local.montar_passos(RAIZ, opcoes) if p.comando}
 
 
-# --- opções ---------------------------------------------------------------------------------------------------------
+# --- opções -------------------------------------------------------------------------------------------------------
 
 
 def test_opcoes_padrao() -> None:
@@ -30,7 +32,7 @@ def test_opcao_desconhecida_e_rejeitada() -> None:
         ci_local.ler_opcoes(["--tudo"])
 
 
-# --- ordem e comandos -----------------------------------------------------------------------------------------------
+# --- ordem e comandos ---------------------------------------------------------------------------------------------
 
 
 def test_ordem_dos_passos() -> None:
@@ -66,13 +68,11 @@ def test_aceitacao_inclui_marcador_lento() -> None:
 
 
 def test_ferramentas_rodam_com_o_python_do_ambiente() -> None:
-    import sys
-
     for cmd in _comandos(Opcoes()).values():
         assert cmd[0] == sys.executable
 
 
-# --- execução e código de saída -------------------------------------------------------------------------------------
+# --- execução e código de saída -----------------------------------------------------------------------------------
 
 
 def _passo(nome: str, codigo: int, chamadas: list[str]) -> Passo:
@@ -113,7 +113,7 @@ def test_ferramenta_ausente_vira_falha_clara(capsys: pytest.CaptureFixture[str])
     assert "não foi possível executar" in capsys.readouterr().out
 
 
-# --- tamanho de módulo (RNF-11) -------------------------------------------------------------------------------------
+# --- tamanho de módulo (RNF-11) -----------------------------------------------------------------------------------
 
 
 def _modulo(pasta: Path, nome: str, linhas: int) -> Path:
@@ -147,7 +147,7 @@ def test_codigo_real_respeita_o_limite() -> None:
     assert ci_local.verificar_tamanho_modulos(RAIZ) == []
 
 
-# --- privacidade: nenhum arquivo de dados versionado (RNF-08) -------------------------------------------------------
+# --- privacidade: nenhum arquivo de dados ou segredo versionado (RNF-08) ------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -162,6 +162,19 @@ def test_codigo_real_respeita_o_limite() -> None:
         "logs/etapa_01.log",
         "docs/Planilha.XLSX",
         "dump.sqlite",
+        "dump.sqlite3",
+        "src/data/x.txt",
+        "src/propensao/models/leia.txt",
+        "docs/reports/r.md",
+        "amostra.npy",
+        "amostra.npz",
+        ".env",
+        ".env.local",
+        "config/.env.producao",
+        "credenciais.pem",
+        "chave.key",
+        "cert.p12",
+        "dados_\U0001f600.csv",
     ],
 )
 def test_arquivo_de_dados_versionado_reprova(caminho: str) -> None:
@@ -172,6 +185,10 @@ def test_arquivo_de_dados_versionado_reprova(caminho: str) -> None:
 
 def test_arquivos_de_codigo_e_config_passam() -> None:
     permitidos = [
+        ".env.example",
+        "src/propensao/infra/logs.py",
+        "src/propensao/config.py",
+        "docs/dados.md",
         "config/padrao.toml",
         "src/propensao/config.py",
         "docs/hld.md",
@@ -198,3 +215,75 @@ def test_fora_de_repositorio_git_a_falha_e_clara(tmp_path: Path, monkeypatch: py
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     with pytest.raises(ci_local.FerramentaError, match="git"):
         ci_local.listar_versionados(tmp_path)
+
+
+def test_git_sem_arquivos_nao_passa_em_branco(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    with pytest.raises(ci_local.FerramentaError, match="nenhum arquivo"):
+        ci_local.listar_versionados(tmp_path)
+
+
+def test_pasta_que_nao_e_a_raiz_do_clone_falha(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "a.py").write_text("x = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    with pytest.raises(ci_local.FerramentaError, match="raiz do clone"):
+        ci_local.listar_versionados(tmp_path / "sub")
+
+
+def test_privacidade_sem_clone_reprova_o_passo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    passo = next(p for p in ci_local.montar_passos(tmp_path, Opcoes()) if p.nome == "privacidade")
+    assert passo.rodar() is False
+    assert "clone git" in capsys.readouterr().out
+
+
+# --- limite exato de linhas (literais, independentes da constante) ------------------------------------------------
+
+
+def test_300_linhas_passam_e_301_reprovam(tmp_path: Path) -> None:
+    _modulo(tmp_path / "src", "a.py", 300)
+    assert ci_local.verificar_tamanho_modulos(tmp_path) == []
+    _modulo(tmp_path / "src", "b.py", 301)
+    assert len(ci_local.verificar_tamanho_modulos(tmp_path)) == 1
+
+
+# --- robustez da saída e das ferramentas --------------------------------------------------------------------------
+
+
+def test_nome_fora_do_cp1252_nao_derruba_a_saida() -> None:
+    codigo = (
+        "from tools import ci_local; ci_local.configurar_saida(); "
+        "[print(p) for p in ci_local.verificar_privacidade(['dados_\\U0001f600.csv'])]"
+    )
+    ambiente = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    resultado = subprocess.run([sys.executable, "-c", codigo], cwd=RAIZ, env=ambiente, capture_output=True, check=False)
+    assert resultado.returncode == 0, resultado.stderr
+    assert b"dados_" in resultado.stdout
+
+
+def test_excecao_em_um_passo_vira_falha_e_os_demais_rodam(capsys: pytest.CaptureFixture[str]) -> None:
+    chamadas: list[str] = []
+
+    def explode() -> bool:
+        raise RuntimeError("quebrou")
+
+    passos = [Passo("a", verificacao=explode), _passo("b", 0, chamadas)]
+    assert ci_local.executar_passos(passos) == 1
+    assert chamadas == ["b"]
+    assert "RuntimeError" in capsys.readouterr().out
+
+
+def test_ferramenta_ausente_mostra_como_instalar(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(ci_local, "ferramentas_ausentes", lambda: ["ruff"])
+    assert ci_local.main([]) == 1
+    assert "pip install -e .[dev]" in capsys.readouterr().out
+
+
+def test_ferramentas_instaladas_no_ambiente_de_teste() -> None:
+    assert ci_local.ferramentas_ausentes() == []

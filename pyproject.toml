@@ -17,12 +17,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8",
-    "pytest-cov>=5",
-    "ruff>=0.6",
-    "mypy>=1.11",
+    "pytest~=9.2",
+    "pytest-cov~=7.1",
+    "ruff~=0.17.8",
+    "mypy~=2.5.0",
     "pandas-stubs>=2.2",
-    "import-linter>=2.0",
+    "import-linter~=2.18",
     "pip-audit>=2.7",
 ]
 
@@ -87,3 +87,15 @@ name = "Modelagem e fator nao importam observacoes"
 type = "forbidden"
 source_modules = ["propensao.modelagem", "propensao.fator"]
 forbidden_modules = ["propensao.observacoes"]
+
+[[tool.importlinter.contracts]]
+name = "Nucleo e infra nao importam o dominio"
+type = "forbidden"
+source_modules = ["propensao.nucleo", "propensao.infra"]
+forbidden_modules = [
+    "propensao.entregadores",
+    "propensao.jogos",
+    "propensao.observacoes",
+    "propensao.modelagem",
+    "propensao.fator",
+]

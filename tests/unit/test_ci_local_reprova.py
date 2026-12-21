@@ -97,3 +97,19 @@ def test_nucleo_importando_infra_reprova(tmp_path: Path) -> None:
     (tmp_path / "src/propensao/nucleo/x.py").write_text("import propensao.infra.logs\n", encoding="utf-8")
     resultado = _lint_imports(tmp_path, tmp_path / "src")
     assert resultado.returncode != 0
+
+
+def test_nucleo_importando_dominio_reprova(tmp_path: Path) -> None:
+    _copia_do_projeto(tmp_path)
+    (tmp_path / "src/propensao/nucleo/y.py").write_text("import propensao.jogos\n", encoding="utf-8")
+    resultado = _lint_imports(tmp_path, tmp_path / "src")
+    assert resultado.returncode != 0
+    assert "Nucleo e infra nao importam o dominio BROKEN" in resultado.stdout
+
+
+def test_infra_importando_dominio_reprova(tmp_path: Path) -> None:
+    _copia_do_projeto(tmp_path)
+    (tmp_path / "src/propensao/infra/y.py").write_text("import propensao.entregadores\n", encoding="utf-8")
+    resultado = _lint_imports(tmp_path, tmp_path / "src")
+    assert resultado.returncode != 0
+    assert "Nucleo e infra nao importam o dominio BROKEN" in resultado.stdout
